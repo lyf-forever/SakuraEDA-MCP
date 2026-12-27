@@ -131,7 +131,11 @@ try {
     try { await eda.pcb_PrimitiveComponent.modify(comp.getState_PrimitiveId(), mod); results.push({ ok: true, designator: m.designator || comp.getState_Designator(), ...mod }); }
     catch (e) { results.push({ ok: false, designator: m.designator, error: errMsg(e) }); }
   }
-  if (group) await eda.pcb_Document.commitCommandGroup(group.groupId);
+  if (group) { try { await eda.pcb_Document.commitCommandGroup(group.groupId); } catch (e) {
+    // 真实 EDA 实测：某些编辑器状态（画布未订阅主题消息）提交命令组会报 UNSUPPORTED，
+    // 但 modify 已经生效 → 视为成功，只记录警告，不回滚（回滚反而会撤销已移动的器件）。
+    out.commandGroupWarning = errMsg(e);
+  } }
 } catch (e) { if (group) { try { await eda.pcb_Document.rollbackCommandGroup(group.groupId); } catch (e2) {} } out.ok = false; out.error = errMsg(e); }
 out.pcb = o.pcbUuid; out.moved = results.filter((x) => x.ok).length; out.results = results;
 return out;
@@ -259,31 +263,36 @@ if (!has(eda.pcb_Document, 'startAutoRouting')) throw new Error('当前版本没
 const t0 = Date.now();
 const props = A.props || {};
 if (A.optimization === 'ultra' || A.ultra) {
-  if (typeof EPCB_AutoRoutingOptimization !== 'undefined') props.optimization = EPCB_AutoRoutingOptimization.ULTRA_FAST; else props.optimization = 2;
+  // ⚠ 真实 EDA 实测：显式传 optimization（ULTRA_FAST=2）会让极速引擎直接返回 0 走线！
+  // 不传时引擎默认走同一套极速算法，实测 138 线/31s。所以这里什么都不加。
   // ⚠ 真实 EDA 实测：手动注入 engineConfig.layers 会让布线器「completed 但 0 走线」。
   // 只在调用方明确传了 layers 时才注入；默认交给引擎自己决定。
   if (A.layers && !props.engineConfig) props.engineConfig = { layers: A.layers };
-  if (typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' && !props.existingPrimitiveMode) props.existingPrimitiveMode = EPCB_AutoRoutingExistingPrimitiveMode.KEEP;
+  // ⚠ 不要默认设 existingPrimitiveMode=KEEP：真实 EDA 实测该值会让引擎直接返回 0 走线。交给默认值（REMOVE/RIPUP）即可。
 }
 if (A.widthByClass && props.engineConfig && Array.isArray(props.engineConfig.classes)) {
   for (const cl of props.engineConfig.classes) { const w = A.widthByClass[cl.name]; if (w !== undefined && w !== null) cl.width = w; }
+}
+// 真实 EDA 实测：已有覆铜会成为布线障碍，引擎直接 0 走线。默认先清覆铜（可 A.keepPours=true 关闭）。
+out.clearedPours = 0;
+if (A.keepPours !== true && has(eda.pcb_PrimitivePour, 'getAll')) {
+  try { const old = await eda.pcb_PrimitivePour.getAll() || []; if (old.length && has(eda.pcb_PrimitivePour, 'delete')) { await eda.pcb_PrimitivePour.delete(old.map((p) => (p.getState_PrimitiveId ? p.getState_PrimitiveId() : p.id))); out.clearedPours = old.length; } } catch (e) { out.clearPoursError = errMsg(e); }
 }
 let job;
 try { job = await eda.pcb_Document.startAutoRouting(props); } catch (e) { out.ok = false; out.error = errMsg(e); return out; }
 const jobId = job && job.jobId !== undefined ? job.jobId : job;
 const pollMs = A.pollMs || 1000;
-const maxMs = A.timeoutMs || 900000;
+const maxMs = A.timeoutMs || 1200000;
 let status = null;
 for (;;) {
   status = await eda.pcb_Document.getAutoJobStatus(jobId);
   if (!status) throw new Error('auto job ' + jobId + ' not found');
   const state = typeof status === 'string' ? status : status.state;
   const progress = status && typeof status === 'object' ? (status.progress || 0) : 0;
-  // ⚠ 真实 EDA 实测：布线器是「渐进提交」的——state=completed 时 progress 可能只有 2%，几何还没全部落盘。
-  // 必须同时满足 state 结束 + progress>=100；否则提前返回会让上层误以为完成（甚至下一步操作冲掉几何）。
+  // ⚠ 真实 EDA 实测：布线器会跑 30 轮迭代（每轮 ~1s），state 在迭代过程中一直是 running，
+  // 中途还可能短暂显示 completed（此时 progress 远小于 100，几何未落盘）。必须等 progress>=100。
   if (['failed', 'canceled', 'cancelled'].includes(state)) break;
   if (['completed', 'done'].includes(state) && progress >= 100) break;
-  if (['completed', 'done'].includes(state) && progress < 100) { await new Promise((res) => setTimeout(res, pollMs)); continue; }
   if (Date.now() - t0 > maxMs) { try { await eda.pcb_Document.cancelAutoJob(jobId); } catch (e) {} out.ok = false; out.error = '自动布线超时，已取消（未保留几何）'; return out; }
   await new Promise((res, rej) => { if (has(eda.sys_Timer, 'setTimeoutTimer')) { if (!eda.sys_Timer.setTimeoutTimer('poll-' + jobId, pollMs, res)) rej(new Error('failed to schedule poll')); } else setTimeout(res, pollMs); });
 }

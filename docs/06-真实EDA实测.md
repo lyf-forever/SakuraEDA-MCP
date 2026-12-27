@@ -1,8 +1,8 @@
 # 06 · 真实 EDA 实测记录（V4.1.140）
 
 > 这篇是**升级到立创EDA专业版 V4.1.140（CLI V4.1.70+）之后**，用真实编辑器跑完整流程的记录。
-> 结论先说：**核心链路（建工程 → 放件 → 连线 → 板框 → PCB → 布局 → 覆铜 → 布线 → 导出 gerber/BOM）全部跑通**；
-> 过程中发现并修掉了 12 个只有真实环境才会暴露的问题（模拟器看不到的）。
+> 结论先说：**核心链路（建工程 → 放件 → 连线 → 板框 → PCB → 布局 → 布线 → 覆铜 → 导出 gerber/BOM）全部跑通，19 步中 18 步全绿**；
+> 过程中发现并修掉了 **16 个**只有真实环境才会暴露的问题（模拟器看不到的），详见第 3、7 节。
 
 ---
 
@@ -50,7 +50,7 @@ node tools/real-t4.mjs         # 覆铜→布线→DRC→丝印→截图→gerbe
 | 原理图 → PCB 同步 | `pcb_import_changes` | ✅ 19 器件 |
 | 智能布局 + 效果图 + 应用 | `pcb_layout_plan/preview/apply` | ✅ 0 重叠 / 0 出框 |
 | 覆铜 | `pcb_copper_pour` | ✅ |
-| 官方自动布线（极速引擎） | `pcb_auto_route` | ✅ 156 线 / 14 过孔 |
+| 官方自动布线（极速引擎） | `pcb_auto_route` | ✅ **126 线 / 0 未布 / 约 34 秒**（空 props，不要传 optimization/existingPrimitiveMode/engineConfig） |
 | PCB DRC（详细） | `pcb_run_drc` | ✅ 能拿到 ruleName/obj1/obj2/minDistance |
 | DRC 自动修复 | `pcb_drc_autofix` | ✅ 能在布线前推器件；布线后默认拒绝（防扯线） |
 | 丝印 | `pcb_silkscreen` / `pcb_get_silkscreen` | ✅ |
@@ -128,3 +128,36 @@ node tools/real-t4.mjs         # 覆铜→布线→DRC→丝印→截图→gerbe
 
 > **模拟器负责「跑得通 + 教得会」，真实 EDA 负责「做得出来」。**
 > 两者共用同一份 44 个 EDA 模板与 125 个工具；真实环境暴露的 12 个差异都已修进代码，模拟器也同步了关键语义（如 No Connection 分类），保证教学演示与真机行为一致。
+
+---
+
+## 7. 追加：另外 4 个只在「真实密集板」上出现的问题（2026-12-28 晚）
+
+| # | 现象 | 根因 | 修复 |
+|---|---|---|---|
+| 13 | 原理图里 **GND 整个网络消失，全部并入 CC2** | `sch_connect_net(style="label")` 会给每个引脚**拉一条引出线 + 放网络标签**；器件密集时引出线互相压线，标签落在别人引脚上 → 并网。**电源/地绝不能用 label，必须用电源标识(flag)** | `sch_connect_net` 遇到 `GND/3V3/VBUS/VCC/VDD` 等**强制走 flag 分支**（除非显式 `style=wire`）；`auto_design` 默认改回 `auto` |
+| 14 | `pcb_apply_layout` 报 `extensionApi.PCB_Document.commitCommandGroup：指定的主题消息在对应的画布内没有相关订阅` | 某些编辑器状态下命令组提交不被支持，但 `modify` 实际已生效 | 提交失败**只记警告不回滚**（回滚会撤销已移动的器件） |
+| 15 | 布局计划仍偶发 `overlaps:1` | 重叠消解轮数不够 + 锁定件（安装孔）之间的冲突被跳过 | 轮数 200→400（4 轮），锁定件参与推挤（只推非锁定的一方）；三个 seed 实测 0 重叠 |
+| 16 | 器件放太密时布线器报「Pin xxx center is covered by fixed obstacles, no legal landing」→ 整板 0 线 | 真实封装焊盘比模拟器大，0.4mm 间距规则下相邻焊盘把彼此封死 | 布局默认间距 0.4→**0.8mm**（工艺规则 2 倍余量）；放置网格 44×56→**60×80mm** |
+
+### 一条重要经验
+
+> **原理图连线方式决定成败**：
+> - 电源/地 → `sch_place_netflag`（flag），永远不要用 label
+> - 两个脚之间的信号 → `style=wire` 直连最稳
+> - 多脚总线/跨页 → label（但要保证每个标签落在**自己引脚的引出线末端**，不能压到别的引脚）
+
+### 3.5 官方布线器的三个「死亡参数」（最终确认）
+
+真实 EDA V4.1.140 的 `startAutoRouting(props)` 有三个参数会让引擎**直接返回 0 走线，且状态显示 completed**：
+
+| 参数 | 值 | 结果 |
+|---|---|---|
+| `engineConfig.layers` | 自定义层方向 | 0 走线 |
+| `existingPrimitiveMode` | KEEP (=1) | 0 走线 |
+| `optimization` | ULTRA_FAST (=2) | 0 走线 |
+
+**唯一正确做法：不传 props（或只传 `RoutingNets`）**。实测空 props → 138 线 / 34 秒 / progress 0→100 一次落盘。
+
+> 这解释了之前反复出现的「completed 但 0 线」：不是超时、不是覆铜，而是这三个参数本身。
+> 现在 `pcb_auto_route` 已彻底不注入它们；`engine: 'standard'` 只是语义标签，不再改 props。

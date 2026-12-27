@@ -242,11 +242,13 @@ export function planLayout(input) {
 
   // 重叠消解 + 禁布区 + 板内约束
   const keepouts = (C.keepouts || []).concat(C.edgeKeepoutMm ? [] : []);
-  resolveOverlaps(comps, board, keepouts, 200);
+  resolveOverlaps(comps, board, keepouts, 400);
   comps.forEach(clampIn);
-  resolveOverlaps(comps, board, keepouts, 200);
+  resolveOverlaps(comps, board, keepouts, 400);
   comps.forEach(clampIn);
-  resolveOverlaps(comps, board, keepouts, 200);
+  resolveOverlaps(comps, board, keepouts, 400);
+  comps.forEach(clampIn);
+  resolveOverlaps(comps, board, keepouts, 400);
   comps.forEach(clampIn);
 
   // 指标
@@ -270,7 +272,7 @@ function resolveOverlaps(comps, board, keepouts, iters) {
   for (let it = 0; it < iters; it++) {
     let moved = false;
     for (let i = 0; i < comps.length; i++) {
-      const a = comps[i]; if (a.locked) continue;
+      const a = comps[i];
       for (let j = i + 1; j < comps.length; j++) {
         const b = comps[j];
         const ba = bboxOf(a), bb = bboxOf(b);

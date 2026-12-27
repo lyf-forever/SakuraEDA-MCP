@@ -227,7 +227,7 @@ export async function runAutoDesign(ctx, spec, job) {
   // 3 连线
   await step('connect', '🔗 连接网络', 0.22, async () => {
     let okN = 0, bad = 0; const unresolvedAll = [];
-    for (const n of spec.nets || []) { const pins = (n.pins || []).map((p) => ({ designator: p.designator, pin: p.pin ?? p.number })); if (!pins.length) continue; const r = await callTool(ctx, 'sch_connect_net', { net: n.name, pins, style: spec.wire_style || 'label' }); if (r.ok) okN++; else { bad++; if (r.unresolved?.length) unresolvedAll.push({ net: n.name, unresolved: r.unresolved.slice(0, 5) }); } }
+    for (const n of spec.nets || []) { const pins = (n.pins || []).map((p) => ({ designator: p.designator, pin: p.pin ?? p.number })); if (!pins.length) continue; const r = await callTool(ctx, 'sch_connect_net', { net: n.name, pins, style: spec.wire_style || 'auto' }); if (r.ok) okN++; else { bad++; if (r.unresolved?.length) unresolvedAll.push({ net: n.name, unresolved: r.unresolved.slice(0, 5) }); } }
     return { ok: bad === 0, summary: `${okN}/${okN + bad} 个网络`, unresolved: unresolvedAll, warning: bad ? `${bad} 个网络有引脚未解析（看 unresolved，核对引脚号）` : undefined };
   });
   if (spec.no_connect_unused !== false) await step('no_connect', '🚫 未用引脚标记', 0.32, async () => { const r = await callTool(ctx, 'sch_no_connect', { all_unused: true }); return { ok: r.ok !== false, summary: r.created ? `${r.created} 个引脚` : '无需标记' }; });

@@ -159,7 +159,9 @@ tool('sch_connect_net', {
     if (!pts.length) return { ok: false, error: '没有可用的引脚', unresolved };
     const power = isPowerNet(a.net) || /^GND|VSS|AGND/i.test(a.net); const style = a.style || 'auto';
     let wires = 0, labels = 0, flags = 0;
-    if (style === 'wire' || (style === 'auto' && !power && pts.length === 2)) { const polys = []; for (let i = 1; i < pts.length; i++) polys.push(routePins(pts[i - 1].c, pts[i - 1].pin, pts[i].c, pts[i].pin)); const r = await ctx.transport.invoke(T.T_schWireCreate, { polylines: polys, net: a.net, page: a.page }); wires = r.created; await stubAndLabel(ctx, pts[0].c, pts[0].pin, a.net, 'label').catch(() => null); labels = 1; }
+    // 电源/地必须用电源标识（flag）：用 label 会给每个脚拉引出线，密集时引出线互相串网（真实 EDA 实测 GND 被并进 CC2）
+    if (power && style !== 'wire' && style !== 'flag') { for (const { c, pin } of pts) { await stubAndLabel(ctx, c, pin, a.net, 'flag'); flags++; } }
+    else if (style === 'wire' || (style === 'auto' && !power && pts.length === 2)) { const polys = []; for (let i = 1; i < pts.length; i++) polys.push(routePins(pts[i - 1].c, pts[i - 1].pin, pts[i].c, pts[i].pin)); const r = await ctx.transport.invoke(T.T_schWireCreate, { polylines: polys, net: a.net, page: a.page }); wires = r.created; await stubAndLabel(ctx, pts[0].c, pts[0].pin, a.net, 'label').catch(() => null); labels = 1; }
     else { const kind = style === 'label' ? 'label' : (power || style === 'flag') ? 'flag' : 'label'; for (const { c, pin } of pts) { await stubAndLabel(ctx, c, pin, a.net, kind); if (kind === 'flag') flags++; else labels++; } }
     ctx.hub.track('wiresDrawn', wires + labels + flags); ctx.hub.log('sch', `🔗 网络 ${a.net}：${pts.length} 脚`, { style, wires, labels, flags });
     return { ok: unresolved.length === 0, net: a.net, connected: pts.length, style, wires, labels, flags, unresolved, pinMm: pts.map(({ c, pin }) => ({ designator: c.designator, pin: pin.number, name: pin.name, x_mm: +schToMm(pin.x).toFixed(2), y_mm: +schToMm(pin.y).toFixed(2) })) };
