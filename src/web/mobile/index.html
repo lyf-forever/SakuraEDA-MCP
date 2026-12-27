@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#e84a8a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="电小樱">
+<title>📱 电小樱 · Lyf</title>
+<link rel="icon" href="/shared/icon.svg">
+<link rel="apple-touch-icon" href="/shared/icon-192.png">
+<link rel="manifest" href="/m/manifest.webmanifest">
+<style>
+:root{--pink:#e84a8a;--pink2:#ff7eb0;--violet:#7c5cff;--cyan:#19b8d6;--bg:#fff5f9;--card:#ffffff;--text:#2a1b33;--muted:#8a7a99;--line:#ffd3e3;--green:#1fb871;--red:#e5484d;--amber:#f0a500;--r:20px;--s:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:linear-gradient(180deg,#ffe9f2 0%,var(--bg) 40%,#f6f1ff 100%);color:var(--text);font-family:-apple-system,"PingFang SC","Segoe UI","Microsoft YaHei",system-ui,sans-serif;overscroll-behavior-y:contain}
+#petals{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.7}
+.top{position:sticky;top:0;z-index:3;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;background:linear-gradient(180deg,rgba(255,240,246,.95),rgba(255,245,249,.75));backdrop-filter:blur(12px);display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.top img{width:38px;height:38px;border-radius:12px;box-shadow:0 4px 14px rgba(232,74,138,.35)}
+.top h1{margin:0;font-size:17px;background:linear-gradient(90deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.top small{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.dot{margin-left:auto;width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(31,184,113,.18)} .dot.off{background:var(--red);box-shadow:0 0 0 4px rgba(229,72,77,.18)}
+main{position:relative;z-index:1;padding:14px 14px calc(76px + var(--s));max-width:560px;margin:0 auto}
+.tab{display:none;animation:in .3s ease}.tab.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:0 8px 24px rgba(232,74,138,.12);border:1px solid #fff}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:1.5px;color:var(--pink);text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+.card h3 small{color:var(--muted);letter-spacing:0;text-transform:none;font-weight:400}
+.hero{display:flex;align-items:center;gap:14px}
+.ring{position:relative;width:112px;height:112px;flex:none}.ring svg{transform:rotate(-90deg)}.ring .fg{stroke:url(#g);stroke-linecap:round;transition:stroke-dashoffset .8s}
+.ring .n{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.ring .n b{font-size:30px;line-height:1;background:linear-gradient(90deg,var(--pink),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}.ring .n span{font-size:10px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;flex:1}.kv div{color:var(--muted)}.kv b{display:block;color:var(--text);font-size:13px;word-break:break-all}
+.badge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--pink),var(--violet));margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:11px;padding:5px 10px;border-radius:99px;background:#fff0f6;color:var(--pink);border:1px solid var(--line)}
+.chip.on{background:linear-gradient(90deg,var(--pink),var(--violet));color:#fff;border-color:transparent}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;gap:8px;font-size:12px;padding:8px 10px;border-radius:12px;background:#fff8fb;line-height:1.4}.li .t{color:var(--muted);font-size:10px;min-width:36px}.li .x{flex:1;word-break:break-word}
+.shot{width:100%;border-radius:14px;display:block;background:#0f0a1a}
+.meta{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.meta div{background:#fff0f6;border-radius:12px;padding:8px;text-align:center;font-size:10px;color:var(--muted)}.meta b{display:block;font-size:15px;color:var(--text)}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:14px;font:inherit;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--violet));box-shadow:0 8px 20px rgba(232,74,138,.35);margin-top:10px;cursor:pointer}
+.btn.ok{background:linear-gradient(90deg,#1fb871,#3ddc97);box-shadow:0 8px 20px rgba(31,184,113,.3)} .btn.rej{background:linear-gradient(90deg,#e5484d,#ff6b6b);box-shadow:0 8px 20px rgba(229,72,77,.3)} .btn.ghost{background:#fff;color:var(--pink);border:1px solid var(--line);box-shadow:none}
+.btn:active{transform:scale(.98)}
+.row{display:flex;gap:8px}.row .btn{margin-top:10px}
+textarea,input[type=text]{width:100%;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;font:inherit;font-size:14px;background:#fff;color:var(--text);resize:none}
+textarea:focus,input:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 4px rgba(232,74,138,.15)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:3;display:flex;justify-content:space-around;padding:6px 6px calc(6px + var(--s));background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.nav a{flex:1;text-align:center;text-decoration:none;color:var(--muted);font-size:10px;padding:4px 0;border-radius:12px;position:relative}
+.nav a i{display:block;font-style:normal;font-size:22px;line-height:1.2;filter:grayscale(.4);opacity:.75}
+.nav a.on{color:var(--pink)}.nav a.on i{filter:none;opacity:1;transform:translateY(-1px)}
+.nav a .b{position:absolute;top:2px;right:18%;min-width:16px;height:16px;border-radius:99px;background:var(--red);color:#fff;font-size:10px;line-height:16px;display:none}
+.nav a .b.on{display:block}
+.appr{border:1.5px solid #ffd9a8;background:#fffaf0}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:10px}
+.muted{color:var(--muted);font-size:11px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:calc(90px + var(--s));transform:translateX(-50%) translateY(20px);background:#2a1b33;color:#fff;padding:10px 16px;border-radius:99px;font-size:13px;opacity:0;transition:.3s;z-index:9;pointer-events:none;white-space:nowrap}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.gif{width:100%;border-radius:14px;display:block;background:#0f0a1a}
+.zoom{overflow:auto;max-height:70vh;-webkit-overflow-scrolling:touch}
+</style>
+</head>
+<body>
+<canvas id="petals"></canvas>
+<div class="top"><img src="/shared/icon.svg" alt=""><div><h1>电小樱 · Lyf</h1><small id="proj">SakuraEDA MCP · 远程指导</small></div><span class="dot" id="dot"></span></div>
+<main>
+  <section class="tab on" id="t-status">
+    <div class="card"><div class="hero"><div class="ring"><svg width="112" height="112"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#e84a8a"/><stop offset="1" stop-color="#7c5cff"/></linearGradient></defs><circle cx="56" cy="56" r="47" fill="none" stroke="#ffe3ee" stroke-width="9"/><circle class="fg" id="ring" cx="56" cy="56" r="47" fill="none" stroke-width="9" stroke-dasharray="295.3" stroke-dashoffset="295.3"/></svg><div class="n"><b id="score">–</b><span>健康分</span></div></div><div class="kv"><div>等级<b id="grade">–</b></div><div>传输<b id="trans">–</b></div><div>网络<b id="nets">–</b></div><div>我的等级<b id="lvl">–</b></div></div></div><div id="vibe" class="muted" style="margin-top:8px;text-align:center"></div></div>
+    <div class="card"><h3>⚡ 进度 <small id="jobTxt"></small></h3><div id="job"></div></div>
+    <div class="card"><h3>📡 动态</h3><div class="list" id="feed"></div></div>
+    <div class="card"><h3>🏆 成就</h3><div class="chips" id="ach"></div></div>
+  </section>
+  <section class="tab" id="t-preview">
+    <div class="card"><h3>🖼️ 预期布局效果图 <small id="pvTime"></small></h3><div class="zoom"><img class="shot" id="pv" alt="还没有效果图"></div><div class="meta" id="pvMeta"></div><div id="pvAppr"></div></div>
+    <div class="card"><h3>📸 最近截图</h3><img class="shot" id="shot" alt="" style="display:none"><div class="empty" id="shotEmpty">还没有截图（AI 调用 sch_screenshot / pcb_screenshot 后出现）</div></div>
+  </section>
+  <section class="tab" id="t-anim">
+    <div class="card"><h3>🎬 板载效果预估 <small id="anTime"></small></h3><img class="gif" id="gif" alt="" style="display:none"><div class="empty" id="anEmpty">还没有动画：导入固件后让 AI 做 firmware_analyze → firmware_effects_render</div><div class="chips" id="fx"></div><a class="btn ghost" id="htmlLink" href="#" target="_blank" style="display:none">▶ 打开交互版 HTML</a></div>
+    <div class="card"><h3>🎞️ 分镜</h3><img class="shot" id="sb" alt="" style="display:none"></div>
+  </section>
+  <section class="tab" id="t-guide">
+    <div class="card"><h3>📱 给 AI 发指导</h3><textarea id="txt" rows="3" placeholder="比如：把 USB 连接器放到左边板边；电源线加宽到 0.6mm；先别布线，我看看效果图…"></textarea><div class="chips" id="quick"></div><button class="btn" onclick="sendGuidance()">发送指导 →</button><div class="muted" style="margin-top:8px">AI 每做完一步会用 guidance_take 读取这里的指导；未读 <b id="pending">0</b> 条</div></div>
+    <div class="card"><h3>💬 和电小樱聊聊</h3><div class="list" id="chat" style="margin-bottom:8px"></div><input id="chatIn" type="text" placeholder="问她点什么…"><button class="btn" onclick="sendChat()">发送</button></div>
+  </section>
+  <section class="tab" id="t-appr">
+    <div class="card"><h3>✅ 审批 <small>布局 / 关键操作</small></h3><div id="appr"></div></div>
+    <div class="card"><h3>🌸 个人网站</h3><div class="muted">效果图 / 动画 / 报告都会同步到 Lyf 的樱花主题网站。</div><a class="btn ghost" href="/site/" target="_blank">打开网站预览 ↗</a><div class="list" id="arts" style="margin-top:10px"></div></div>
+  </section>
+</main>
+<nav class="nav">
+  <a href="#" class="on" data-t="status"><i>🏠</i>状态</a>
+  <a href="#" data-t="preview"><i>🖼️</i>预览</a>
+  <a href="#" data-t="anim"><i>🎬</i>动画</a>
+  <a href="#" data-t="guide"><i>💬</i>指导<span class="b" id="bGuide"></span></a>
+  <a href="#" data-t="appr"><i>✅</i>审批<span class="b" id="bAppr"></span></a>
+</nav>
+<div class="toast" id="toast"></div>
+<script src="/shared/sakura.js"></script>
+<script>
+const BOOT = __BOOT__; const TOKEN = BOOT.token || localStorage.getItem('sk_token') || ''; if (TOKEN) localStorage.setItem('sk_token', TOKEN);
+const H = { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) };
+const $ = (id) => document.getElementById(id); const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtT = (t) => { const d = new Date(t); return isNaN(d) ? '' : d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }); };
+let state = null, approvals = new Map(), toastT;
+function toast(s) { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1800); }
+async function api(p, o) { const r = await fetch(p, { ...o, headers: { ...H, ...(o?.headers || {}) } }); return r.json().catch(() => ({})); }
+const withTok = (u) => u + (TOKEN && u.includes('/site/') ? (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(TOKEN) : '');
+const QUICK = ['很好，继续！', '先别布线，我看看效果图', '把连接器都放到板边', '电源线加宽到 0.6mm', 'LED 和按键放板边', '先做一次设计评审', '生成固件效果动画', '保存并导出 gerber'];
+$('quick').innerHTML = QUICK.map((q) => `<span class="chip" onclick="quick(this)">${esc(q)}</span>`).join('');
+function quick(el) { $('txt').value = el.textContent; sendGuidance(); }
+async function sendGuidance() { const v = $('txt').value.trim(); if (!v) return; const r = await api('/api/command', { method: 'POST', body: JSON.stringify({ type: 'guidance', text: v, from: 'mobile' }) }); $('txt').value = ''; toast(r.ok ? '已发送，AI 会读取 📩' : '发送失败'); if (r.ok) pushChat('u', v); refresh(); }
+async function sendChat() { const v = $('chatIn').value.trim(); if (!v) return; $('chatIn').value = ''; pushChat('u', v); const a = pushChat('a', '…'); let buf = '';
+  try { const r = await fetch('/api/chat', { method: 'POST', headers: H, body: JSON.stringify({ message: v }) }); const td = new TextDecoder(); let pend = ''; for await (const ch of r.body) { pend += td.decode(ch, { stream: true }); let i; while ((i = pend.indexOf('\n\n')) >= 0) { const l = pend.slice(0, i); pend = pend.slice(i + 2); if (!l.startsWith('data:')) continue; try { const o = JSON.parse(l.slice(5)); if (o.type === 'delta') buf += o.text; if (o.type === 'error') buf += '\n⚠️ ' + o.error; } catch { } } a.textContent = buf || '…'; } }
+  catch (e) { a.textContent = '⚠️ ' + e.message; } }
+function pushChat(role, text) { const d = document.createElement('div'); d.className = 'li'; d.innerHTML = `<span class="x" style="color:${role === 'u' ? 'var(--pink)' : 'var(--text)'}">${role === 'u' ? '🧑 ' : '🌸 '}${esc(text)}</span>`; $('chat').appendChild(d); return d; }
+async function decide(id, status) { const note = status === 'rejected' ? (prompt('打回原因（可选）：') || '') : ''; const r = await api('/api/command', { method: 'POST', body: JSON.stringify({ type: 'approval', id, status, note }) }); toast(r.ok ? (status === 'approved' ? '已批准 ✅' : '已打回 ❌') : '失败'); refresh(); }
+
+function render(s) {
+  state = s; $('dot').className = 'dot' + (s.transport.mode === 'sim' ? ' off' : ''); $('proj').textContent = `${s.current.project || '未打开工程'} · ${s.transport.mode}${s.transport.simulated ? '(模拟)' : ''}`;
+  const h = s.current.health; $('score').textContent = h ? h.score : '–'; $('grade').textContent = h ? h.grade + ' 级' : '–'; $('ring').style.strokeDashoffset = String(295.3 * (1 - (h ? h.score : 0) / 100)); $('vibe').textContent = h ? ({ S: '完美得像樱花落在我手心！', A: '稳得很，离满分只差一点点～', B: '不错哦，再打磨几处就能起飞', C: '地基有了，继续加油鸭！', D: '刚发芽，电小樱陪你一步步长成大树 🌸' })[h.grade] : '在 MCP 对话里说“做一次设计体检”即可评分';
+  $('trans').textContent = s.transport.mode + (s.transport.simulated ? ' · 模拟' : ''); $('nets').textContent = s.current.nets ?? '–'; $('lvl').textContent = `Lv.${s.level.level} ${s.level.title} · ${s.level.xp} XP`;
+  const run = (s.jobs || []).filter((j) => j.status === 'running'); $('jobTxt').textContent = run.length ? `${Math.round(run[0].progress * 100)}%` : ''; $('job').innerHTML = run.length ? `<div class="muted">🚀 ${esc(run[0].name)} · ${esc(run[0].label || '')}</div><div style="height:8px;border-radius:99px;background:#ffe3ee;overflow:hidden;margin-top:6px"><div style="height:100%;width:${Math.round(run[0].progress * 100)}%;background:linear-gradient(90deg,var(--pink),var(--violet));transition:width .5s"></div></div>` + (run[0].steps || []).slice(-5).map((x) => `<div class="li" style="margin-top:4px"><span class="t">${x.skipped ? '⏭' : x.ok ? '✅' : '❌'}</span><span class="x">${esc(x.step)}${x.summary ? ' · ' + esc(x.summary) : ''}</span></div>`).join('') : '<div class="muted">空闲中 · 等待 AI 行动</div>';
+  $('feed').innerHTML = (s.recent || []).slice(0, 14).map((e) => `<div class="li"><span class="t">${fmtT(e.t)}</span><span class="x">${esc(e.title)}</span></div>`).join('') || '<div class="empty">暂无动态</div>';
+  $('ach').innerHTML = s.achievements.filter((a) => a.unlocked).map((a) => `<span class="chip on">${a.icon} ${esc(a.name)}</span>`).join('') + s.achievements.filter((a) => !a.unlocked).slice(0, 4).map((a) => `<span class="chip">${a.icon} ${esc(a.name)}</span>`).join('');
+  // preview
+  const f = s.files || {}; if (f.lastPreview) { $('pv').src = withTok(f.lastPreview); }
+  for (const a of s.approvals) approvals.set(a.id, a);
+  const la = s.approvals.find((a) => a.type === 'layout'); const m = la?.data?.plan?.metrics;
+  $('pvMeta').innerHTML = m ? `<div>HPWL<b>${m.hpwlMm}mm</b></div><div>利用率<b>${Math.round(m.utilization * 100)}%</b></div><div>重叠<b>${m.overlaps}</b></div>` : '';
+  const pend = s.approvals.filter((a) => a.status === 'pending'); const pa = pend.find((a) => a.type === 'layout') || pend[0];
+  $('pvAppr').innerHTML = pa ? `<div class="appr card" style="margin:10px 0 0;padding:12px"><b style="font-size:13px">🔔 待你审批：${esc(pa.title)}</b><div class="row"><button class="btn ok" onclick="decide('${pa.id}','approved')">✅ 批准</button><button class="btn rej" onclick="decide('${pa.id}','rejected')">❌ 打回</button></div></div>` : (la ? `<div class="muted">上次审批：${la.status === 'approved' ? '✅ 已批准' : la.status === 'rejected' ? '❌ 已打回' : '等待中'}</div>` : '');
+  if (f.lastImage) { $('shot').src = withTok(f.lastImage); $('shot').style.display = 'block'; $('shotEmpty').style.display = 'none'; }
+  // animation
+  if (f.lastAnimation?.gif) { $('gif').src = withTok(f.lastAnimation.gif); $('gif').style.display = 'block'; $('anEmpty').style.display = 'none'; }
+  if (f.lastAnimation?.storyboard) { $('sb').src = withTok(f.lastAnimation.storyboard); $('sb').style.display = 'block'; }
+  const an = (s.artifacts || []).find((a) => a.type === 'firmware-animation'); if (an) { $('htmlLink').href = withTok(an.fileUrls?.[2] || an.localUrl || '#'); $('htmlLink').style.display = 'block'; $('anTime').textContent = fmtT(an.t); $('fx').innerHTML = (an.meta?.effects || []).map((e) => `<span class="chip">${esc(e.designator || e.pin || '')} ${esc(e.type)} · ${esc(e.pattern)}</span>`).join(''); }
+  // approvals tab + badges
+  $('appr').innerHTML = pend.length ? pend.map((a) => `<div class="appr card" style="margin:0 0 10px;padding:12px"><b style="font-size:13px">${a.type === 'layout' ? '🖼️' : '🔔'} ${esc(a.title)}</b><div class="muted">${fmtT(a.createdAt)} · ${esc(a.type)}</div><div class="row"><button class="btn ok" onclick="decide('${a.id}','approved')">✅ 批准</button><button class="btn rej" onclick="decide('${a.id}','rejected')">❌ 打回</button></div></div>`).join('') : '<div class="empty">暂无待审批 🎉</div>';
+  $('bAppr').className = 'b' + (pend.length ? ' on' : ''); $('bAppr').textContent = pend.length; const pg = (s.guidance || []).filter((g) => !g.consumed).length; $('bGuide').className = 'b' + (pg ? ' on' : ''); $('bGuide').textContent = pg; $('pending').textContent = pg;
+  $('arts').innerHTML = (s.artifacts || []).slice(0, 8).map((a) => `<div class="li"><span class="t">${fmtT(a.t)}</span><span class="x">${esc(a.typeLabel || a.type)} · ${esc(a.title)}</span></div>`).join('') || '<div class="muted">还没有发布内容</div>';
+}
+async function refresh() { try { render(await api('/api/state')); } catch { } }
+for (const a of document.querySelectorAll('.nav a')) a.addEventListener('click', (e) => { e.preventDefault(); document.querySelectorAll('.nav a').forEach((x) => x.classList.remove('on')); document.querySelectorAll('.tab').forEach((x) => x.classList.remove('on')); a.classList.add('on'); $('t-' + a.dataset.t).classList.add('on'); refresh(); });
+$('chatIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendChat(); });
+function connect() { const es = new EventSource('/api/events' + (TOKEN ? '?token=' + encodeURIComponent(TOKEN) : '')); es.addEventListener('hello', (e) => render(JSON.parse(e.data).data)); es.addEventListener('job', (e) => { const o = JSON.parse(e.data); if (o.data.status === 'done') toast('🎉 任务完成：' + o.data.name); refresh(); }); es.addEventListener('approval', (e) => { const o = JSON.parse(e.data); toast(o.data.status === 'pending' ? '🔔 新审批：' + o.data.title : '✅ 审批已更新'); refresh(); }); es.addEventListener('artifact', () => refresh()); es.addEventListener('achievement', (e) => { const o = JSON.parse(e.data); toast('🏆 成就解锁：' + o.data.name); refresh(); }); es.onmessage = (e) => { try { const o = JSON.parse(e.data); if (/publish|firmware|project|workflow/.test(o.type)) refresh(); } catch { } }; es.onerror = () => { }; }
+render(BOOT.state); connect(); setInterval(refresh, 20000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/m/sw.js' + (TOKEN ? '?token=' + encodeURIComponent(TOKEN) : '')).catch(() => { });
+</script>
+</body>
+</html>

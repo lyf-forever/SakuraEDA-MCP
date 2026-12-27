@@ -1,0 +1,23 @@
+{
+  "name": "lceda-sakura-bridge",
+  "displayName": "⚡ 电小樱桥接 · SakuraEDA Bridge",
+  "uuid": "7f3b2c1e-5a4d-4e6f-9b8c-2d1e0f9a8b7c",
+  "version": "1.0.0",
+  "publisher": "Lyf",
+  "description": "让 SakuraEDA MCP（电小樱）通过本机 Hub 控制立创EDA专业版：长轮询执行 AI 下发的 API 代码。适用于没有内置 CLI 的旧版本（V2.2 / V3.x）。",
+  "engines": { "eda": ">=2.2.0" },
+  "entry": "index.js",
+  "headerMenus": [
+    {
+      "name": "⚡电小樱",
+      "menu": [
+        { "name": "🔌 连接 / 重连 Hub", "command": "sakuraConnect" },
+        { "name": "⚙ 设置 Hub 地址…", "command": "sakuraSetUrl" },
+        { "name": "🩺 查看连接状态", "command": "sakuraStatus" },
+        { "name": "🖥 打开控制台", "command": "sakuraOpenDashboard" },
+        { "name": "⏸ 暂停 / 继续", "command": "sakuraToggle" },
+        { "name": "ℹ 关于电小樱", "command": "sakuraAbout" }
+      ]
+    }
+  ]
+}

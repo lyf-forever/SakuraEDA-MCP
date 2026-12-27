@@ -1,0 +1,21 @@
+// 真实 stdio 握手冒烟：像 ZCode 一样拉起 node src/index.js，列出工具/资源/提示词并调用 2 个工具
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const transport = new StdioClientTransport({ command: process.execPath, args: [path.join(root, 'src', 'index.js')], cwd: root, env: { ...process.env, LCEDA_MCP_TRANSPORT: 'sim', LCEDA_MCP_DATA_DIR: process.env.SK_DATA || path.join(root, '.tmp-smoke'), LCEDA_MCP_HUB: '0', NO_COLOR: '1' }, stderr: 'pipe' });
+const t0 = Date.now();
+const client = new Client({ name: 'smoke-stdio', version: '1.0' });
+await client.connect(transport);
+const tools = await client.listTools(); const res = await client.listResources(); const pr = await client.listPrompts();
+console.log(`connected in ${Date.now() - t0}ms · tools ${tools.tools.length} · resources ${res.resources.length} · prompts ${pr.prompts.length} · instructions ${client.getInstructions()?.length || 0} chars`);
+const r1 = await client.callTool({ name: 'env_doctor', arguments: {} });
+console.log('env_doctor →', JSON.parse(r1.content[0].text).transport.mode, '| isError', r1.isError);
+const r2 = await client.callTool({ name: 'calc_led_resistor', arguments: { supply_v: 5, forward_v: 2, current_ma: 10 } });
+const j2 = JSON.parse(r2.content[0].text); console.log('calc_led_resistor →', j2.summary || JSON.stringify(j2).slice(0, 200));
+const r3 = await client.callTool({ name: 'tool_catalog', arguments: { group: 'mobile' } });
+console.log('tool_catalog mobile →', Object.keys(JSON.parse(r3.content[0].text).groups));
+await client.close();
+let err = ''; transport.stderr?.on('data', (d) => (err += d));
+setTimeout(() => { console.log('stderr:', err.slice(0, 300).trim()); process.exit(0); }, 300);

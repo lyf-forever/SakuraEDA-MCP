@@ -1,0 +1,18 @@
+{
+  "mcp": {
+    "servers": {
+      "lceda-mcp": {
+        "type": "stdio",
+        "command": "D:/software/NodeJS/node.exe",
+        "args": [
+          "C:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea/src/index.js"
+        ],
+        "cwd": "C:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea",
+        "env": {
+          "LCEDA_MCP_TRANSPORT": "auto"
+        },
+        "timeoutMs": 120000
+      }
+    }
+  }
+}

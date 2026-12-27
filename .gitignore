@@ -1,0 +1,8 @@
+node_modules/
+.tmp-smoke/
+*.log
+*.zip
+!examples/*.zip
+.DS_Store
+Thumbs.db
+*.bak-*

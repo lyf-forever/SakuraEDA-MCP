@@ -1,0 +1,57 @@
+{
+  "name": "lceda-mcp",
+  "version": "1.0.0",
+  "description": "⚡🌸 电小樱 · SakuraEDA MCP — 立创EDA AI 全自动化环境（选型 / 原理图 / Layout / 固件效果预估 / 移动端 / 个人网站）",
+  "type": "module",
+  "license": "MIT",
+  "author": "Lyf",
+  "engines": {
+    "node": ">=20.17.0"
+  },
+  "bin": {
+    "lceda-mcp": "./bin/lceda-mcp.js"
+  },
+  "main": "./src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "doctor": "node bin/lceda-mcp.js doctor",
+    "tools": "node bin/lceda-mcp.js tools",
+    "hub": "node bin/lceda-mcp.js hub",
+    "register": "node bin/lceda-mcp.js register",
+    "setup": "node bin/lceda-mcp.js setup",
+    "demo": "node bin/lceda-mcp.js demo",
+    "smoke": "node tools/stdio-smoke.mjs",
+    "build:api-index": "node tools/build-api-index.mjs",
+    "build:ext": "node bin/build-extension.mjs",
+    "gen:icons": "node tools/gen-icons.mjs",
+    "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
+  },
+  "keywords": [
+    "mcp",
+    "lceda",
+    "easyeda",
+    "pcb",
+    "schematic",
+    "eda",
+    "ai",
+    "jlcpcb",
+    "lcsc"
+  ],
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "qrcode": "^1.5.4",
+    "zod": "^3.25.0"
+  },
+  "files": [
+    "src",
+    "bin",
+    "data",
+    "site-template",
+    "bridge-extension",
+    "dist",
+    "examples",
+    "docs",
+    "README.md",
+    "LICENSE"
+  ]
+}
