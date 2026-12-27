@@ -1,6 +1,6 @@
 // ⚡ 电小樱 · 官方 CLI 传输（lceda-pro，专业版 ≥ V4.1.70）
 // 文档：https://prodocs.lceda.cn/cn/api/guide/cli.html
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { TransportError } from './index.js';
@@ -8,8 +8,13 @@ import { TransportError } from './index.js';
 export const MIN_CLI_VERSION = [4, 1, 70];
 
 export function parseVersion(v) {
-  const m = String(v || '').match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
-  return m ? [Number(m[1]), Number(m[2] || 0), Number(m[3] || 0)] : null;
+  const s = String(v || '').trim().replace(/^v/i, '');
+  const m = s.match(/(\d+)(?:\.(\d+))?(?:\.(\d+))?/);
+  if (!m) return null;
+  let a = Number(m[1]); const b = Number(m[2] || 0), c = Number(m[3] || 0);
+  // 安装目录 version 文件把 4.1.x 写成 41.2.1（发布号 41 = major 4, minor 1）
+  if (a >= 10 && m[2] !== undefined) { const str = String(a); if (str.length >= 2) { a = Number(str[0]); const minor = Number(str.slice(1)); return [a, minor, b]; } }
+  return [a, b, c];
 }
 export function cmpVersion(a, b) {
   const x = parseVersion(a), y = parseVersion(b);
@@ -32,6 +37,18 @@ export class CliTransport {
   /** 不启动程序，直接读安装目录的 version 文件（旧版本运行 --help 会直接拉起 GUI！） */
   #readVersionFile() {
     if (!this.cli) return null;
+    // 安装目录的 version 文件不可靠（有的写成 41.2.1，实际是 4.1.140）。
+    // 策略：V2.2 的 version 文件以 "2." 开头 → 直接判定不支持，绝不 spawn（旧版 --help 会拉起 GUI）。
+    // V4 起 --help 是安全的，用它自报版本 "JLCEDA Pro 4.1.140.<hash>"。
+    try {
+      const raw = fs.readFileSync(path.join(path.dirname(this.cli), 'version'), 'utf8').trim();
+      if (/^2\./i.test(raw)) return raw;
+    } catch { /* ignore */ }
+    try {
+      const r = spawnSync(this.cli, ['--help'], { encoding: 'utf8', timeout: 10000, windowsHide: true });
+      const m = String(r.stdout || '').match(/(?:JLCEDA|EasyEDA)\s*Pro\s+(\d+\.\d+\.\d+(?:\.\d+)?)/i);
+      if (m) return m[1];
+    } catch { /* ignore */ }
     try { return fs.readFileSync(path.join(path.dirname(this.cli), 'version'), 'utf8').trim() || null; } catch { return null; }
   }
 
@@ -100,7 +117,7 @@ export class CliTransport {
   async openSession(projectPath, { headless = false } = {}) {
     const args = ['open'];
     if (projectPath) args.push('--path', projectPath);
-    if (headless) args.push('--headless', 'true');
+    if (headless) args.push('--headless');
     const r = await this.run(args, { timeoutMs: 180000 });
     if (!r.ok) throw new TransportError(`打开失败: ${r.error?.message || ''}`, 'CLI_OPEN_FAILED', { raw: r });
     this.session = r.value.sessionId;
@@ -119,7 +136,9 @@ export class CliTransport {
   async invoke(fn, args, { timeoutMs = 60000, session } = {}) {
     const sid = session || this.session || (await this.#ensureSession());
     if (!sid) throw new TransportError('没有可用的编辑器会话。请先在立创EDA专业版中打开一个工程，或调用 project_create/project_open。', 'NO_SESSION');
-    const code = `return await (${fn.toString()})(eda, a);`;
+    // 新版 CLI：源码在编辑器命令空间执行，参数从 __CLI__.args 读；eda 是全局对象。
+    // 用一层 wrapper 保持我们所有模板的 (eda, a) 签名不变（三种传输共用同一份模板）。
+    const code = `const __a = (typeof __CLI__ !== 'undefined' && __CLI__ && __CLI__.args) ? __CLI__.args : {};\nreturn await (${fn.toString()})(eda, __a);`;
     const cliArgs = ['invoke', '--session', String(sid), '--code-file', '-', '--timeout', String(timeoutMs)];
     if (args !== undefined && args !== null) cliArgs.push('--args', JSON.stringify(args));
     const r = await this.run(cliArgs, { input: code, timeoutMs });

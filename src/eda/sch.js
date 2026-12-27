@@ -250,10 +250,22 @@ try { text = await eda.sch_Netlist.getNetlist(type); } catch (e) { out.ok = fals
 if (type !== 'JLCEDA') { out.raw = text; out.type = type; return out; }
 let data = null;
 try { data = JSON.parse(text); } catch (e) { out.raw = text; out.parseError = '非 JSON'; return out; }
-const comps = (data.components || []).map((cmp) => ({ designator: cmp.designator || cmp.Designator || cmp.name, name: cmp.name || cmp.deviceName || cmp.DeviceName, footprint: cmp.footprint || cmp.footprintName || cmp.Footprint, supplierId: cmp.supplierId || cmp['Supplier Part'] || cmp.lcsc, pins: (cmp.pins || []).map((p) => (typeof p === 'object' ? { number: String(p.pinNumber ?? p.number ?? p.pin), name: p.pinName ?? p.name, net: p.net ?? p.netName } : { raw: p })) }));
+// 兼容两种 netlist：
+//  ① v1（模拟器/旧版）: components: [{designator, name, footprint, supplierId, pins:[{number,name,net}]}]
+//  ② v2（真实 EDA 4.1.140）: components: { <id>: { props: {'Designator','Supplier Part',...}, pinInfoMap: { <pin>: {number,name,net} } } }
+let comps = [];
+if (Array.isArray(data.components)) {
+  comps = data.components.map((cmp) => ({ designator: cmp.designator || cmp.Designator || cmp.name, name: cmp.name || cmp.deviceName || cmp.DeviceName, footprint: cmp.footprint || cmp.footprintName || cmp.Footprint, supplierId: cmp.supplierId || cmp['Supplier Part'] || cmp.lcsc, pins: (cmp.pins || []).map((p) => ({ number: String(p.number ?? p.pinNumber ?? p.PinNumber ?? ''), name: p.name ?? p.pinName ?? p.PinName ?? '', net: p.net || '' })) }));
+} else if (data.components && typeof data.components === 'object') {
+  comps = Object.entries(data.components).map(([id, cmp]) => {
+    const pr = cmp.props || {};
+    const pins = Object.entries(cmp.pinInfoMap || {}).map(([num, p]) => ({ number: String(p.number ?? num), name: p.name || '', net: p.net || '' }));
+    return { id, designator: pr['Designator'] || pr['designator'] || '', name: pr['Device'] || pr['Name'] || '', footprint: pr['Footprint'] || pr['Supplier Footprint'] || '', supplierId: pr['Supplier Part'] || '', manufacturer: pr['Manufacturer'] || '', mpn: pr['Manufacturer Part'] || '', value: pr['Value'] || '', pins };
+  }).filter((x) => x.designator);
+}
 const netsMap = new Map();
 for (const cmp of comps) for (const p of cmp.pins || []) { if (!p.net) continue; if (!netsMap.has(p.net)) netsMap.set(p.net, []); netsMap.get(p.net).push({ designator: cmp.designator, number: p.number }); }
-out.type = type; out.components = comps; out.nets = [...netsMap.entries()].map(([name, pins]) => ({ name, pins }));
+out.type = type; out.version = data.version || null; out.components = comps; out.nets = [...netsMap.entries()].map(([name, pins]) => ({ name, pins }));
 out.counts = { components: comps.length, nets: netsMap.size };
 return out;
 `);

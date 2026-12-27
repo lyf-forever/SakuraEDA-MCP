@@ -21,13 +21,23 @@ return out;
 export const T_projectCreate = make('T_projectCreate', `
 const name = String(A.name || '').trim().replace(/[^a-zA-Z0-9-_]/g, '-');
 if (!name) throw new Error('工程名称不能为空（字母/数字/中划线）');
-const friendly = A.friendlyName || name;
+// 切换工程前先保存当前文档：真实 EDA 在「未保存」时会弹确认框，CLI 无法点击 → 直接报错
+ try { if (has(eda.sch_Document, 'save')) await eda.sch_Document.save(); } catch (e) {}
+ try { if (has(eda.pcb_Document, 'save')) await eda.pcb_Document.save(); } catch (e) {}
+ await sleep(300);
+const baseFriendly = A.friendlyName || name;
 const fmt = (typeof EDMT_ProjectFileFormat !== 'undefined' && EDMT_ProjectFileFormat.EPRJ3) ? EDMT_ProjectFileFormat.EPRJ3 : 'EPRJ3';
-const uuid = await eda.dmt_Project.createProject(friendly, name, undefined, undefined, A.description || '⚡ by SakuraEDA MCP', undefined, fmt);
-if (!uuid) throw new Error('创建工程失败：名称可能重复或包含非法字符');
+// 真实 EDA 里「显示名」也要求唯一：重名时 createProject 返回 undefined（不报错）。自动加后缀重试。
+let uuid = null; let friendly = baseFriendly;
+for (let i = 0; i < 6 && !uuid; i++) {
+  friendly = i === 0 ? baseFriendly : baseFriendly + '-' + (i + 1);
+  try { uuid = await eda.dmt_Project.createProject(friendly, name, undefined, undefined, A.description || '⚡ by SakuraEDA MCP', undefined, fmt); } catch (e) { if (i === 5) throw e; }
+}
+if (!uuid) throw new Error('创建工程失败：工程名 "' + name + '" 或显示名 "' + baseFriendly + '" 重复/含非法字符（显示名也要唯一）。换个 friendly_name 再试。');
 const opened = await eda.dmt_Project.openProject(uuid);
-if (has(eda.dmt_Project, 'waitForReady')) await eda.dmt_Project.waitForReady(uuid, 30000); else await sleep(1500);
+if (has(eda.dmt_Project, 'waitForReady')) { try { await eda.dmt_Project.waitForReady(uuid, 30000); } catch (e) { await sleep(1500); } } else await sleep(1500);
 let c = await ctx();
+if (!c.boards.length) { await sleep(1200); c = await ctx(); }
 const created = [];
 if (!c.boards.length) {
   const schUuid = await eda.dmt_Schematic.createSchematic();
@@ -40,7 +50,7 @@ if (!c.boards.length) {
   if (has(eda.dmt_Project, 'waitForReady')) await eda.dmt_Project.waitForReady(uuid, 30000);
   c = await ctx();
 }
-out.uuid = uuid; out.opened = opened; out.projectName = c.projectName; out.description = c.description; out.boards = c.boards; out.created = created;
+out.uuid = uuid; out.opened = opened; out.projectName = c.projectName; out.friendlyName = c.projectName; out.description = c.description; out.boards = c.boards; out.created = created; out.requestedFriendly = baseFriendly; out.friendly = friendly;
 return out;
 `);
 

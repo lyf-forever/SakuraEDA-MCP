@@ -220,7 +220,7 @@ export async function runAutoDesign(ctx, spec, job) {
       if (c.x_mm !== undefined) { it.x_mm = c.x_mm; it.y_mm = c.y_mm; }
       items.push(it);
     }
-    for (let i = 0; i < items.length; i += 25) { const r = await callTool(ctx, 'sch_place_components', { items: items.slice(i, i + 25), cols: Math.min(6, Math.ceil(Math.sqrt(items.length))) }); placed += r.placed || 0; failed += r.failed || 0; if (!r.ok && !r.placed) result.warnings.push(r.error || '部分器件放置失败'); }
+    for (let i = 0; i < items.length; i += 25) { const r = await callTool(ctx, 'sch_place_components', { items: items.slice(i, i + 25), cols: 4 }); placed += r.placed || 0; failed += r.failed || 0; if (!r.ok && !r.placed) result.warnings.push(r.error || '部分器件放置失败'); }
     for (const b of spec.blocks || []) { const r = await callTool(ctx, 'sch_place_block', b); if (r.ok === false) { failed++; result.warnings.push(`积木 ${b.block}：${r.error}`); } else placed += r.placed || r.count || 1; }
     return { ok: failed === 0, summary: `${placed} 个${failed ? `，失败 ${failed}` : ''}${autoPicked.length ? `（自动选型 ${autoPicked.length}）` : ''}`, autoPicked, warning: failed ? `${failed} 个器件失败，看 sch_place_components 返回的 candidates` : undefined };
   });
@@ -246,9 +246,16 @@ export async function runAutoDesign(ctx, spec, job) {
       job.step('approval', true, '手机端已批准 ✅');
     }
     await step('apply', '📦 应用布局', 0.66, async () => { const r = await callTool(ctx, 'pcb_apply_layout', { approval_id: pv?.approvalId }); return { ok: !!r.ok, summary: r.ok ? `${r.moved} 个器件` : r.error, warning: r.ok ? undefined : r.error }; });
-    await step('pour', '🥞 GND 覆铜', 0.7, async () => { const r = await callTool(ctx, 'pcb_copper_pour', { net: 'GND' }); return { ok: r.ok !== false, summary: r.ok === false ? r.error : undefined }; });
-    await step('route', '🛤️ 自动布线', 0.76, async () => { const r = await callTool(ctx, 'pcb_auto_route', {}); if (r.ok === false && r.unsupported) { const ur = await callTool(ctx, 'pcb_unrouted', {}); const names = (ur.byNet || ur.byNetName || []).map((x) => x.name || x.net).slice(0, 40); let done = 0; for (const n of names) { const x = await callTool(ctx, 'pcb_route_net', { net: n }); if (x.ok) done++; } return { ok: done > 0 || !names.length, summary: `官方引擎不可用，简化布线器 ${done}/${names.length}`, warning: '官方自动布线不可用，已用简化布线器' }; } return { ok: r.ok !== false, summary: r.ok === false ? r.error : (r.completed ? '完成 ✅' : '部分完成'), warning: r.ok === false ? r.error : undefined, routing: r }; });
-    await step('pcbDrc', '🧪 PCB DRC + 自动修复', 0.84, async () => { const d = await callTool(ctx, 'pcb_run_drc', {}); if (d.passed) return { ok: true, summary: '通过 ✅' }; const f = await callTool(ctx, 'pcb_drc_autofix', { max_iterations: 3 }); const d2 = f.passed ? f : await callTool(ctx, 'pcb_run_drc', {}); const left = (d2.violations || []).slice(0, 6).map((v) => `${v.rule || v.type}: ${(v.primitives || []).map((p) => p.designator || p.id).join(',')}`); return { ok: !!d2.passed, summary: d2.passed ? `${d.count} 项 → 修复后通过 ✅` : `剩余 ${d2.count} 项`, warning: d2.passed ? undefined : `PCB DRC 剩余 ${d2.count} 项：${left.join(' | ')}`, violations: left }; });
+    // 先在「尚未布线」时清理器件间距：此时移动器件不会扯断走线（真实 EDA 上顺序很关键）
+    // 布局质量用几何检查（不能跑 PCB DRC：未布线时每条飞线都会被算成 No Connection，不是设计错误）
+    await step('layoutDrc', '🧹 布局间距检查', 0.68, async () => { const pc = await callTool(ctx, 'pcb_get_components', { with_pads: false }); const la = analyzePcbLayout(withSizes(pc.components || []), (await callTool(ctx, 'pcb_board_info', {})).outline || null); return { ok: la.overlaps === 0 && la.outside === 0, summary: `重叠 ${la.overlaps} · 出框 ${la.outside}`, warning: la.overlaps || la.outside ? `布局仍有 ${la.overlaps} 处重叠 / ${la.outside} 个出框` : undefined }; });
+    await step('route', '🛤️ 自动布线', 0.76, async () => {
+      // 真实 EDA：旧覆铜/旧走线会成为布线障碍 → 布线前先清（本项目刚导入，通常没有）
+      await callTool(ctx, 'pcb_delete_tracks', { clear_routing: true }).catch(() => null);
+      const r = await callTool(ctx, 'pcb_auto_route', {}); if (r.ok === false && r.unsupported) { const ur = await callTool(ctx, 'pcb_unrouted', {}); const names = (ur.byNet || ur.byNetName || []).map((x) => x.name || x.net).slice(0, 40); let done = 0; for (const n of names) { const x = await callTool(ctx, 'pcb_route_net', { net: n }); if (x.ok) done++; } return { ok: done > 0 || !names.length, summary: `官方引擎不可用，简化布线器 ${done}/${names.length}`, warning: '官方自动布线不可用，已用简化布线器' }; } return { ok: r.ok !== false, summary: r.ok === false ? r.error : (r.completed ? '完成 ✅' : '部分完成'), warning: r.ok === false ? r.error : undefined, routing: r }; });
+    // ⚠ 顺序很重要：官方布线器在有覆铜时会直接 0 走线（真实 EDA 实测）。先布线，后覆铜。
+    await step('pour', '🥞 GND 覆铜', 0.8, async () => { const r = await callTool(ctx, 'pcb_copper_pour', { net: 'GND' }); return { ok: r.ok !== false, summary: r.ok === false ? r.error : undefined }; });
+    await step('pcbDrc', '🧪 PCB DRC + 自动修复', 0.84, async () => { const d = await callTool(ctx, 'pcb_run_drc', {}); if (d.passed) return { ok: true, summary: '通过 ✅' }; const f = await callTool(ctx, 'pcb_drc_autofix', { max_iterations: 3 }); const d2 = f.passed ? f : await callTool(ctx, 'pcb_run_drc', {}); const byRule = d2.byRule || {}; const left = Object.entries(byRule).map(([k, n]) => `${k}×${n}`).slice(0, 8); const nc = d2.noConnection || 0; const fixable = Object.keys(byRule).some((k) => /clearance|spacing|outline|重叠/i.test(k)); return { ok: !!d2.passed, summary: d2.passed ? `${d.count === 0 ? '无间距违规 ✅' : d.count + ' 项 → 修复后通过 ✅'}${nc ? ` · 未布线焊盘 ${nc}` : ''}` : `剩余 ${d2.count} 项（${left.join(' / ')}）${nc ? ` · 未布线焊盘 ${nc}` : ''}`, warning: d2.passed ? undefined : `PCB DRC 剩余 ${d2.count} 项：${left.join(' / ')}${fixable ? '（间距类可用 pcb_drc_autofix 在布线前处理）' : '（多为规则/铜厚类，需人工确认）'}`, violations: left }; });
     await step('silkscreen', '🏷️ 丝印', 0.88, async () => { const r = await callTool(ctx, 'pcb_silkscreen', { items: [{ text: `${spec.title || name} v1.0`, x_mm: 3, y_mm: +(spec.board_mm ? spec.board_mm[1] - 2.5 : 2).toFixed(1), size_mm: 1 }, { text: 'by Lyf · SakuraEDA', x_mm: 3, y_mm: +(spec.board_mm ? spec.board_mm[1] - 4.5 : 0.8).toFixed(1), size_mm: 0.8 }] }); return { ok: r.ok !== false, summary: r.ok === false ? r.error : '版本号 + 作者' }; });
   }
   // 5 评审 + 固件 + 导出
@@ -274,7 +281,7 @@ tool('auto_design', {
     const job = createJob(`auto_design:${spec.name || 'board'}`, (j) => runAutoDesign(ctx, spec, j), { hub: ctx.hub });
     ctx.hub.log('workflow', `🚀 一键全自动启动：${spec.name || ''}`, { jobId: job.id });
     const done = await waitJob(job, Math.min(a.wait_ms ?? spec.wait_ms ?? 45000, 55000));
-    if (!done) return { ok: true, running: true, job: publicJob(job), tip: `任务 ${job.id} 仍在后台运行（${(job.progress * 100).toFixed(0)}% ${job.label}），用 job_status(id="${job.id}", wait_ms=30000) 轮询` };
+    if (!done) return { ok: true, running: true, job: publicJob(job), tip: `任务 ${job.id} 仍在后台运行（${typeof job.p === 'number' ? Math.round(job.p * 100) : 0}% ${job.label || ''}），用 job_status(id="${job.id}", wait_ms=30000) 轮询` };
     const pj = publicJob(job);
     if (job.status !== 'done') return { ok: false, running: false, job: pj, error: job.error, failedStep: job.steps.at(-1), tip: '修正后可重跑；已完成步骤不会回滚，可先 project_list 查看已创建工程' };
     return { ok: pj.result?.ok !== false, running: false, job: { id: pj.id, durationMs: pj.durationMs }, ...pj.result, tip: pj.result?.next };

@@ -266,7 +266,7 @@ export function planLayout(input) {
 }
 
 function resolveOverlaps(comps, board, keepouts, iters) {
-  const margin = board.marginMm * 0.6, clr = 0.4;
+  const margin = board.marginMm * 0.6, clr = 0.8; // 0.8mm：真实 EDA 的默认间距规则是 0.4mm，留 2 倍余量避免焊盘被封死
   for (let it = 0; it < iters; it++) {
     let moved = false;
     for (let i = 0; i < comps.length; i++) {

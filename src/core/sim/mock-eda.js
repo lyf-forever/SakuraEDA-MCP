@@ -25,16 +25,16 @@ export const MOCK_CATALOG = [
   { ...Cp('C15849', 'CL10A105KB8NNNC', '1uF'), verified: false },
   { ...Cp('C15850', 'CL10A106KP8NNNC', '10uF'), verified: false },
   { ...Cp('C19702', 'CL10B104KB8NNNC', '100nF'), verified: false },
-  { lcsc: 'C2934567', mpn: 'ESP32-C3-WROOM-02', value: 'WiFi/BLE RISC-V', type: 'mcu', footprint: 'ESP32-C3-WROOM-02', symbol: 'ic18', verified: false, pinNames: { 1: 'GND', 2: '3V3', 3: 'EN', 4: 'IO4', 5: 'IO5', 6: 'IO6', 7: 'IO7', 8: 'IO8', 9: 'IO9', 10: 'IO10', 11: 'RXD', 12: 'TXD', 13: 'IO18', 14: 'IO19', 15: 'IO3', 16: 'IO2', 17: 'GND', 18: 'GND' } },
-  { lcsc: 'C27450', mpn: 'HDR-1x4-2.54', value: 'Header 4P', type: 'connector', footprint: 'HDR-1x4', symbol: 'ic4', verified: false },
+  { lcsc: 'C2934560', mpn: 'ESP32-C3-WROOM-02-N4', value: 'WiFi/BLE RISC-V', type: 'mcu', footprint: 'ESP32-C3-WROOM-02', symbol: 'ic19', verified: true, pinNames: { 1: '3V3', 2: 'EN', 3: 'IO4', 4: 'IO5', 5: 'IO6', 6: 'IO7', 7: 'IO8', 8: 'IO9', 9: 'GND', 10: 'IO10', 11: 'RXD', 12: 'TXD', 13: 'IO18', 14: 'IO19', 15: 'IO3', 16: 'IO2', 17: 'IO1', 18: 'IO0', 19: 'EP' } },
+  { lcsc: 'C5116483', mpn: '2.54-1*4', value: 'Header 4P', type: 'connector', footprint: 'HDR-1x4', symbol: 'ic4', verified: false },
   { lcsc: 'HOLE-M3', mpn: 'MOUNT-HOLE-3.2mm', value: 'M3 mounting hole', type: 'mounting_hole', footprint: 'MOUNT-HOLE', symbol: 'none', verified: true },
   { lcsc: 'C6186', mpn: 'AMS1117-3.3', value: '3.3V 1A', type: 'ldo', footprint: 'SOT-223', symbol: 'sot223', verified: true, pins: [['1', 'GND', 'input'], ['2', 'VOUT', 'output'], ['3', 'VIN', 'input']] },
   { lcsc: 'C8734', mpn: 'STM32F103C8T6', value: 'Cortex-M3 72MHz', type: 'mcu', footprint: 'LQFP48', symbol: 'ic48', verified: false },
-  { lcsc: 'C84681', mpn: 'CH340C', value: 'USB-UART', type: 'interface', footprint: 'SOP-16', symbol: 'ic16', verified: false, pinNames: { 1: 'GND', 2: 'TXD', 3: 'RXD', 4: 'V3', 5: 'UD+', 6: 'UD-', 16: 'VCC' } },
-  { lcsc: 'C2286', mpn: 'KT-0603R', value: 'Red', type: 'led', footprint: 'LED-0603', symbol: 'passive', verified: false },
+  { lcsc: 'C84681', mpn: 'CH340C', value: 'USB-UART', type: 'interface', footprint: 'SOP-16', symbol: 'ic16', verified: false, pinNames: { 1: 'GND', 2: 'TXD', 3: 'RXD', 4: 'V3', 5: 'D+', 6: 'D-', 16: 'VCC' } },
+  { lcsc: 'C2286', mpn: 'KT-0603R', value: 'Red', type: 'led', footprint: 'LED-0603', symbol: 'led', verified: false },
   { lcsc: 'C72043', mpn: 'KT-0603G', value: 'Green', type: 'led', footprint: 'LED-0603', symbol: 'passive', verified: false },
   { lcsc: 'C72041', mpn: 'KT-0603B', value: 'Blue', type: 'led', footprint: 'LED-0603', symbol: 'passive', verified: false },
-  { lcsc: 'C165948', mpn: 'TYPE-C-31-M-12', value: 'USB-C 16P', type: 'connector', footprint: 'USB-C-16P', symbol: 'ic16', verified: false, pinNames: { 1: 'GND', 4: 'VBUS', 5: 'CC1', 6: 'DP', 7: 'DM', 8: 'SBU1', 9: 'VBUS', 12: 'CC2', 13: 'DP', 14: 'DM', 16: 'GND' } },
+  { lcsc: 'C165948', mpn: 'TYPE-C-31-M-12', value: 'USB-C 16P', type: 'connector', footprint: 'USB-C-16P', symbol: 'ic16', verified: false, pinNames: { 1: 'A1B12', 2: 'A4B9', 3: 'CC1', 4: 'A6', 5: 'A7', 6: 'B6', 7: 'B7', 8: 'A8', 9: 'B4A9', 10: 'CC2', 11: 'B8', 12: 'B1A12', 13: 'GND', 14: 'GND', 15: 'GND', 16: 'GND' } },
   { lcsc: 'C221909', mpn: 'TS-1187A-B-A-B', value: 'Button', type: 'switch', footprint: 'SW-3x4', symbol: 'passive', verified: false },
   { lcsc: 'C115962', mpn: 'X50328MSB2GI', value: '8MHz', type: 'crystal', footprint: 'XTAL-5032', symbol: 'passive', verified: false },
   { lcsc: 'C84656', mpn: '1N4148W', value: '75V 300mA', type: 'diode', footprint: 'SOD-123', symbol: 'passive', verified: false },
@@ -48,14 +48,15 @@ function symbolPins(kind, device) {
   switch (kind) {
     case 'passive': return [P('1', '', -40, 0, 'L'), P('2', '', 40, 0, 'R')];
     case 'none': return [];
+    case 'led': return [P('1', 'A', -40, 0, 'L'), P('2', 'K', 40, 0, 'R')];
     case 'sot23': return [P('1', 'G', -44, 14, 'L'), P('2', 'S', -44, -14, 'L'), P('3', 'D', 44, 0, 'R')];
     case 'sot223': return [P('1', device.pins[0][1], -48, 14, 'L', 'input'), P('2', device.pins[1][1], 48, 14, 'R', 'output'), P('3', device.pins[2][1], -48, -14, 'L', 'input')];
     default: {
       const n = Number((kind.match(/ic(\d+)/) || [])[1] || 8);
       const pins = [];
-      const half = n / 2, pitch = 14, h = half * pitch;
+      const half = Math.floor(n / 2), extra = n % 2, pitch = 14, h = Math.max(half, 1) * pitch;
       for (let i = 0; i < half; i++) pins.push(P(String(i + 1), device.pinNames?.[i + 1] || (i === 0 && device.type === 'mcu' ? 'VDD' : ''), -44, h / 2 - pitch / 2 - i * pitch, 'L', i === 0 && device.type === 'mcu' ? 'power' : 'bidirectional'));
-      for (let i = 0; i < half; i++) pins.push(P(String(half + i + 1), device.pinNames?.[half + i + 1] || '', 44, -h / 2 + pitch / 2 + i * pitch, 'R', 'bidirectional'));
+      for (let i = 0; i < half + extra; i++) pins.push(P(String(half + i + 1), device.pinNames?.[half + i + 1] || '', 44, -h / 2 + pitch / 2 + i * pitch, 'R', 'bidirectional'));
       return pins;
     }
   }
@@ -266,7 +267,8 @@ export class MockEda {
         beginCommandGroup: async (name) => ({ groupId: nid('grp'), name }), commitCommandGroup: async () => true, rollbackCommandGroup: async () => true, clearRouting: async () => { self.#pcb().lines.clear(); self.#pcb().vias.clear(); return true; },
         autoLayout: async () => ({ success: true, simulated: true }), fanout: async () => ({ success: 0, simulated: true }),
       },
-      pcb_Drc: { check: async () => { const pcb = self.#pcb(); const o = pcb.outline(); const v = []; const comps = [...pcb.components.values()]; comps.forEach((c, i) => { const b = c.bbox(); if (o && (b.xMin < o.xMin || b.yMin < o.yMin || b.xMax > o.xMax || b.yMax > o.yMax)) v.push({ globalIndex: String(v.length), explanation: `器件 ${c.designator} 超出板框`, rule: 'BOARD_OUTLINE', primitives: [{ primitiveId: c.id, designator: c.designator, x: c.x, y: c.y, layer: c.layer }] }); for (const d of comps.slice(i + 1)) { if (d.layer !== c.layer) continue; const e = d.bbox(); if (b.xMin < e.xMax - 1 && e.xMin < b.xMax - 1 && b.yMin < e.yMax - 1 && e.yMin < b.yMax - 1) v.push({ globalIndex: String(v.length), explanation: `${c.designator} 与 ${d.designator} 重叠`, rule: 'COMPONENT_CLEARANCE', clearance: 0, minDistance: 0, primitives: [{ primitiveId: c.id, designator: c.designator, x: c.x, y: c.y, layer: c.layer }, { primitiveId: d.id, designator: d.designator, x: d.x, y: d.y, layer: d.layer }] }); } }); return v; }, checkDetailed: async () => ({ violations: [] }) },
+      pcb_Drc: { check: async () => { const pcb = self.#pcb(); const o = pcb.outline(); const v = []; const comps = [...pcb.components.values()]; comps.forEach((c, i) => { const b = c.bbox(); if (o && (b.xMin < o.xMin || b.yMin < o.yMin || b.xMax > o.xMax || b.yMax > o.yMax)) v.push({ globalIndex: String(v.length), explanation: `器件 ${c.designator} 超出板框`, rule: 'BOARD_OUTLINE', primitives: [{ primitiveId: c.id, designator: c.designator, x: c.x, y: c.y, layer: c.layer }] }); for (const d of comps.slice(i + 1)) { if (d.layer !== c.layer) continue; const e = d.bbox(); if (b.xMin < e.xMax - 1 && e.xMin < b.xMax - 1 && b.yMin < e.yMax - 1 && e.yMin < b.yMax - 1) v.push({ globalIndex: String(v.length), explanation: `${c.designator} 与 ${d.designator} 重叠`, rule: 'COMPONENT_CLEARANCE', clearance: 0, minDistance: 0, primitives: [{ primitiveId: c.id, designator: c.designator, x: c.x, y: c.y, layer: c.layer }, { primitiveId: d.id, designator: d.designator, x: d.x, y: d.y, layer: d.layer }] }); } }); for (const c of comps) for (const p of c.pads) { if (p.net && ![...pcb.lines.values()].some((l) => l.net === p.net && Math.abs(l.x1 - p.x) < 30 && Math.abs(l.y1 - p.y) < 30)) v.push({ globalIndex: String(v.length), explanation: "Common", rule: "Common", errorType: "No Connection", obj1: String(p.number), obj1Type: "SMD Pad", primitives: [{ primitiveId: c.id, designator: c.designator, x: p.x, y: p.y, layer: c.layer }] }); }
+return v; }, checkDetailed: async () => { const pcb = self.#pcb(); const o = pcb.outline(); const v = []; const comps = [...pcb.components.values()]; comps.forEach((c, i) => { const b = c.bbox(); if (o && (b.xMin < o.xMin || b.yMin < o.yMin || b.xMax > o.xMax || b.yMax > o.yMax)) v.push({ globalIndex: String(v.length), explanation: "器件 " + c.designator + " 超出板框", ruleName: "BOARD_OUTLINE", errorType: "Outline", primitives: [{ primitiveId: c.id, designator: c.designator }] }); for (const d of comps.slice(i + 1)) { if (d.layer !== c.layer) continue; const e = d.bbox(); if (b.xMin < e.xMax - 1 && e.xMin < b.xMax - 1 && b.yMin < e.yMax - 1 && e.yMin < b.yMax - 1) v.push({ globalIndex: String(v.length), explanation: c.designator + " 与 " + d.designator + " 重叠", ruleName: "COMPONENT_CLEARANCE", errorType: "Clearance", primitives: [{ primitiveId: c.id, designator: c.designator }, { primitiveId: d.id, designator: d.designator }] }); } }); return { state: v.length ? "failed" : "passed", totalCount: v.length, violations: v }; } },
       pcb_ManufactureData: {
         getGerberFile: async (name = 'pcb') => new MockFile([`Simulated Gerber package for ${name}`], `${name}_Gerber.zip`, 'application/zip'),
         getBomFile: async (name = 'bom', format = 'csv') => { const pcb = self.#pcb(); const g = new Map(); for (const c of pcb.components.values()) { if (!g.has(c.dev.lcsc)) g.set(c.dev.lcsc, { des: [], dev: c.dev, layer: c.layer }); g.get(c.dev.lcsc).des.push(c.designator); } const text = ['Designator,LCSC,Footprint,Layer,Qty', ...[...g.values()].map((v) => `${v.des.join(' ')},${v.dev.lcsc},${v.dev.footprint},${v.layer === 1 ? 'Top' : 'Bottom'},${v.des.length}`)].join('\n'); return new MockFile([text], `${name}.${format}`, 'text/csv'); },

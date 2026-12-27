@@ -40,7 +40,7 @@ const o = await openPcb(A, c);
 const net = A.net || undefined, layer = A.layer === undefined ? undefined : A.layer;
 const lines = (await eda.pcb_PrimitiveLine.getAll(net, layer)).map(briefLine);
 const vias = (await eda.pcb_PrimitiveVia.getAll(net)).map(briefVia);
-const polys = (await eda.pcb_PrimitivePolyline.getAll(undefined, 11)).map((p) => { const b = briefPoly(p); try { b.line = JSON.parse(JSON.stringify(b.line)); } catch (e) {} return b; });
+const polys = (await eda.pcb_PrimitivePolyline.getAll(undefined, 11)).map((p) => { const b = briefPoly(p); try { b.line = JSON.parse(JSON.stringify(b.line)); } catch (e) {} delete b.polygon; return b; });
 out.pcb = o.pcbUuid; out.lines = lines.slice(0, A.limit || 2000); out.vias = vias.slice(0, A.limit || 1000); out.boardOutline = polys;
 out.counts = { lines: lines.length, vias: vias.length, outlineSegments: polys.length };
 const byLayer = {}; for (const l of lines) byLayer[l.layer] = (byLayer[l.layer] || 0) + 1; out.byLayer = byLayer;
@@ -58,7 +58,7 @@ out.copperLayers = layers.filter((l) => l.type === 'SIGNAL' && l.layerStatus !==
 try { out.copperLayers = layers.filter((l) => l.type === 'SIGNAL' && l.layerStatus !== 'NOT_USED').map((l) => l.id); } catch (e) {}
 const polys = await eda.pcb_PrimitivePolyline.getAll(undefined, 11);
 const pts = [];
-for (const p of polys) { const ln = p.getState_Line(); const arr = Array.isArray(ln) ? ln : (ln && Array.isArray(ln.points) ? ln.points : (ln && Array.isArray(ln.path) ? ln.path : null)); if (arr) for (let i = 0; i + 1 < arr.length; i += 2) if (typeof arr[i] === 'number' && typeof arr[i + 1] === 'number') pts.push([arr[i], arr[i + 1]]); }
+for (const p of polys) { const arr = polyPts(p); if (arr) for (let i = 0; i + 1 < arr.length; i += 2) pts.push([arr[i], arr[i + 1]]); }
 if (pts.length) {
   const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
   out.outline = { xMin: Math.min(...xs), yMin: Math.min(...ys), xMax: Math.max(...xs), yMax: Math.max(...ys), widthMil: Math.max(...xs) - Math.min(...xs), heightMil: Math.max(...ys) - Math.min(...ys), segments: polys.length, points: pts };
@@ -89,7 +89,8 @@ path.push('L', pts[0], pts[1]);
 const poly = eda.pcb_MathPolygon.createPolygon(path);
 const pl = await eda.pcb_PrimitivePolyline.create('', 11, poly, 10, false);
 if (!pl) throw new Error('板框创建失败');
-out.created = briefPoly(pl); out.points = pts; out.pcb = o.pcbUuid;
+out.created = briefPoly(pl); out.points = pts; out.pcb = o.pcbUuid; out.cleared = 0;
+try { if (A.clear !== false && has(eda.pcb_PrimitivePour, 'getAll')) { const old = await eda.pcb_PrimitivePour.getAll() || []; if (old.length && has(eda.pcb_PrimitivePour, 'delete')) { await eda.pcb_PrimitivePour.delete(old.map((p) => p.getState_PrimitiveId ? p.getState_PrimitiveId() : p.id)); out.cleared = old.length; } } } catch (e) {}
 return out;
 `);
 
@@ -193,7 +194,7 @@ if (Array.isArray(A.points)) pts = A.points.map(Number);
 else {
   const polys = await eda.pcb_PrimitivePolyline.getAll(undefined, 11);
   const all = [];
-  for (const p of polys) { const ln = p.getState_Line(); const arr = Array.isArray(ln) ? ln : null; if (arr) for (let i = 0; i + 1 < arr.length; i += 2) all.push([arr[i], arr[i + 1]]); }
+  for (const p of polys) { const arr = polyPts(p); if (arr) for (let i = 0; i + 1 < arr.length; i += 2) all.push([arr[i], arr[i + 1]]); }
   if (!all.length) throw new Error('没有板框：请先设置板框或传入 points');
   const xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const m = A.margin === undefined ? 20 : Number(A.margin);
@@ -246,7 +247,7 @@ export const T_pcbGetSilk = make('T_pcbGetSilk', `
 const c = await ctx();
 const o = await openPcb(A, c);
 const all = await eda.pcb_PrimitiveString.getAll();
-out.pcb = o.pcbUuid; out.items = all.slice(0, A.limit || 500).map((t) => ({ id: t.getState_PrimitiveId(), layer: t.getState_Layer(), x: t.getState_X(), y: t.getState_Y(), text: t.getState_Text(), size: safe(() => t.getState_FontSize()), rotation: safe(() => t.getState_Rotation()) }));
+out.pcb = o.pcbUuid; out.total = all.length; out.items = all.slice(0, A.limit || 500).map((t) => ({ id: t.getState_PrimitiveId(), layer: t.getState_Layer(), x: t.getState_X(), y: t.getState_Y(), text: t.getState_Text(), size: safe(() => t.getState_FontSize()), rotation: safe(() => t.getState_Rotation()) }));
 return out;
 `);
 
@@ -259,8 +260,9 @@ const t0 = Date.now();
 const props = A.props || {};
 if (A.optimization === 'ultra' || A.ultra) {
   if (typeof EPCB_AutoRoutingOptimization !== 'undefined') props.optimization = EPCB_AutoRoutingOptimization.ULTRA_FAST; else props.optimization = 2;
-  if (!props.engineConfig) props.engineConfig = {};
-  if (!props.engineConfig.layers) props.engineConfig.layers = [{ id: 1, dir: 'V' }, { id: 2, dir: 'H' }];
+  // ⚠ 真实 EDA 实测：手动注入 engineConfig.layers 会让布线器「completed 但 0 走线」。
+  // 只在调用方明确传了 layers 时才注入；默认交给引擎自己决定。
+  if (A.layers && !props.engineConfig) props.engineConfig = { layers: A.layers };
   if (typeof EPCB_AutoRoutingExistingPrimitiveMode !== 'undefined' && !props.existingPrimitiveMode) props.existingPrimitiveMode = EPCB_AutoRoutingExistingPrimitiveMode.KEEP;
 }
 if (A.widthByClass && props.engineConfig && Array.isArray(props.engineConfig.classes)) {
@@ -276,16 +278,31 @@ for (;;) {
   status = await eda.pcb_Document.getAutoJobStatus(jobId);
   if (!status) throw new Error('auto job ' + jobId + ' not found');
   const state = typeof status === 'string' ? status : status.state;
-  if (['completed', 'failed', 'canceled', 'cancelled', 'done'].includes(state)) break;
+  const progress = status && typeof status === 'object' ? (status.progress || 0) : 0;
+  // ⚠ 真实 EDA 实测：布线器是「渐进提交」的——state=completed 时 progress 可能只有 2%，几何还没全部落盘。
+  // 必须同时满足 state 结束 + progress>=100；否则提前返回会让上层误以为完成（甚至下一步操作冲掉几何）。
+  if (['failed', 'canceled', 'cancelled'].includes(state)) break;
+  if (['completed', 'done'].includes(state) && progress >= 100) break;
+  if (['completed', 'done'].includes(state) && progress < 100) { await new Promise((res) => setTimeout(res, pollMs)); continue; }
   if (Date.now() - t0 > maxMs) { try { await eda.pcb_Document.cancelAutoJob(jobId); } catch (e) {} out.ok = false; out.error = '自动布线超时，已取消（未保留几何）'; return out; }
   await new Promise((res, rej) => { if (has(eda.sys_Timer, 'setTimeoutTimer')) { if (!eda.sys_Timer.setTimeoutTimer('poll-' + jobId, pollMs, res)) rej(new Error('failed to schedule poll')); } else setTimeout(res, pollMs); });
 }
 let log = null;
 try { log = await eda.pcb_Document.getAutoJobLog(jobId); } catch (e) {}
-const lines = (await eda.pcb_PrimitiveLine.getAll()).length;
+// ⚠ 真实 EDA 实测：布线几何是「任务完成后异步分批落盘」的（completed 后还会继续增长到稳定）。
+// 必须等走线数量连续 3 次不变，否则上层读到 0/部分几何，甚至会冲掉后续操作。
+let prev = -1, stable = 0, lines = 0;
+for (let i = 0; i < 60; i++) {
+  lines = (await eda.pcb_PrimitiveLine.getAll()).length;
+  if (lines === prev) stable++; else stable = 0;
+  prev = lines;
+  if (stable >= 3) break;
+  await new Promise((res) => setTimeout(res, 400));
+}
 const vias = (await eda.pcb_PrimitiveVia.getAll()).length;
 const state = typeof status === 'string' ? status : status.state;
-out.jobId = jobId; out.state = state; out.completed = state === 'completed' || state === 'done';
+const _progress = status && typeof status === 'object' ? (status.progress || 0) : 100;
+out.jobId = jobId; out.state = state; out.completed = (state === 'completed' || state === 'done') && _progress >= 100; out.progress = _progress;
 out.status = JSON.parse(JSON.stringify(status)); out.log = log ? JSON.parse(JSON.stringify(log)) : null;
 out.result = { lines, vias, durationMs: Date.now() - t0 }; out.pcb = o.pcbUuid;
 if (!out.completed) out.ok = false, out.error = '布线作业结束状态: ' + state + '（几何未提交）';
@@ -297,13 +314,21 @@ export const T_pcbDrc = make('T_pcbDrc', `
 const c = await ctx();
 const o = await openPcb(A, c);
 try { await eda.pcb_Document.save(); } catch (e) {}
-let list = [];
-try { const res = await eda.pcb_Drc.check(true, false, true); if (Array.isArray(res)) list = res; else if (typeof res === 'boolean' && res === false) list = [{ explanation: 'DRC 未通过（无详细项）', globalIndex: '0' }]; }
-catch (e) { out.ok = false; out.error = errMsg(e); return out; }
-const violations = list.map((v) => ({ index: v.globalIndex, rule: v.rule || v.ruleKey || v.type, message: v.explanation || v.message || v.description, minDistance: v.minDistance, clearance: v.clearance, net: v.net || (v.primitives && v.primitives[0] && v.primitives[0].net), primitives: (v.primitives || []).map((p) => ({ id: p.primitiveId || p.id, type: p.primitiveType || p.type, designator: p.designator, layer: p.layer, x: p.x, y: p.y })) }));
-const byRule = {}; for (const v of violations) byRule[v.rule || 'UNKNOWN'] = (byRule[v.rule || 'UNKNOWN'] || 0) + 1;
-if (A.detailed && has(eda.pcb_Drc, 'checkDetailed')) { try { const d = await eda.pcb_Drc.checkDetailed(A.options || undefined); out.detailed = JSON.parse(JSON.stringify(d)); } catch (e) { out.detailedError = errMsg(e); } }
-out.passed = violations.length === 0; out.count = violations.length; out.violations = violations.slice(0, A.limit || 500); out.byRule = byRule; out.pcb = o.pcbUuid;
+let list = []; let detail = null;
+// 真实 EDA（≥4.1.93）推荐 checkDetailed()：带 obj1/obj2/minDistance/clearance，能直接用于自动修复
+try {
+  if (has(eda.pcb_Drc, 'checkDetailed')) { detail = await eda.pcb_Drc.checkDetailed(A.options || undefined); if (detail && Array.isArray(detail.violations)) list = detail.violations; }
+  if (!list.length) { const res = await eda.pcb_Drc.check(true, false, true); if (Array.isArray(res)) list = res; else if (typeof res === 'boolean' && res === false) list = [{ explanation: 'DRC 未通过（无详细项）', globalIndex: '0' }]; }
+} catch (e) { out.ok = false; out.error = errMsg(e); return out; }
+const violations = list.map((v) => ({ index: v.globalIndex, rule: v.ruleName || v.rule || v.ruleKey || v.type || v.errorType, message: v.explanation || v.message || v.description, minDistance: v.minDistance, clearance: v.clearance, nets: [v.obj1, v.obj2].filter(Boolean), obj1: v.obj1, obj2: v.obj2, obj1Type: v.obj1Type, obj2Type: v.obj2Type, position: v.position, net: v.net || (v.primitives && v.primitives[0] && v.primitives[0].net), primitives: (v.primitives || []).map((p) => ({ id: p.primitiveId || p.id, type: p.primitiveType || p.type, designator: p.designator, layer: p.layer, x: p.x, y: p.y })) }));
+// 分类：真实 EDA 把「未布线的焊盘」也作为 DRC 违规（ruleName=Common / errorType=No Connection）。
+// 这不是设计错误，只是还没布线 → 单独统计为 noConnection，不参与 passed 判定。
+const isNC = (v) => /^common$/i.test(String(v.rule || '')) || /no connection/i.test(String(v.message || '')) || /no connection/i.test(String(v.errorType || ''));
+const realV = violations.filter((v) => !isNC(v)); const ncV = violations.filter(isNC);
+const byRule = {}; for (const v of realV) byRule[v.rule || 'UNKNOWN'] = (byRule[v.rule || 'UNKNOWN'] || 0) + 1;
+out.noConnection = ncV.length; out.allCount = violations.length;
+if (detail) { out.detailed = { state: detail.state, totalCount: detail.totalCount, failedItems: detail.failedItems, checkedAt: detail.checkedAt }; }
+out.passed = realV.length === 0; out.count = realV.length; out.violations = realV.slice(0, A.limit || 500); out.byRule = byRule; out.pcb = o.pcbUuid;
 return out;
 `);
 
@@ -386,12 +411,17 @@ try {
   else throw new Error('不支持的导出类型: ' + kind);
 } catch (e) { out.ok = false; out.error = errMsg(e); return out; }
 if (!file) { out.ok = false; out.error = '导出返回空'; return out; }
-out.kind = kind; out.fileName = file.name || name; out.size = file.size; out.mime = file.type || 'application/octet-stream';
+out.kind = kind; out.size = file.size; out.mime = file.type || 'application/octet-stream';
+// 真实 EDA 的 File.name 往往不含扩展名（gerber 是 zip、bom 是 csv/xlsx）→ 按 mime/类型补全
+const _mime = String(out.mime || '').toLowerCase();
+let _fn = file.name || name;
+const _wantExt = _mime.includes('zip') ? '.zip' : _mime.includes('csv') ? '.csv' : _mime.includes('spreadsheet') ? '.xlsx' : _mime.includes('pdf') ? '.pdf' : _mime.includes('png') ? '.png' : _mime.includes('html') ? '.html' : _mime.includes('json') ? '.json' : _mime.includes('step') ? '.step' : '';
+if (_wantExt && !_fn.toLowerCase().endsWith(_wantExt)) _fn += _wantExt;
+out.fileName = _fn;
 out.data = await b64(file);
 if (A.saveDir) out.saved = await saveBlob(file, A.saveDir, out.fileName);
 return out;
 `);
-
 /** 下单链接（静默生成，不会真正下单） */
 export const T_orderUrls = make('T_orderUrls', `
 const md = eda.pcb_ManufactureData;

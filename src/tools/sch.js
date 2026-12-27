@@ -19,7 +19,8 @@ async function comps(ctx, { designators, withPins = true, page, board } = {}) {
   const r = await ctx.transport.invoke(T.T_schGetComponents, { designators, withPins, page, board, limit: 300 });
   return r.components || [];
 }
-const isFlag = (c) => c.type && c.type !== 'component';
+// 真实 EDA 的器件 type 是 'part'，图页边框是 'sheet'；电源/地标识才是 netflag*。不能把「非 component」都当 flag。
+const isFlag = (c) => ['netflag', 'netport', 'netlabel', 'sheet', 'sheet-symbol', 'titleblock'].includes(String(c.type || '').toLowerCase()) || /^netflag/i.test(String(c.type || ''));
 const prefixOf = (d) => String(d || '').match(/^[A-Za-z]+/)?.[0] || '';
 const dirOf = (c, p) => { const dx = p.x - c.x, dy = p.y - c.y; return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1]; };
 
@@ -47,7 +48,16 @@ async function stubAndLabel(ctx, c, p, net, kind) {
 
 function resolvePin(comp, pinSpec) {
   const pins = comp.pins || []; const s = String(pinSpec).trim(); const su = s.toUpperCase();
-  return pins.find((p) => String(p.number) === s) || pins.find((p) => String(p.name || '').toUpperCase() === su) || pins.find((p) => su.length > 1 && String(p.name || '').toUpperCase().includes(su)) || pins.find((p) => String(p.name || '').toUpperCase().split(/[\/\-_]/).includes(su)) || null;
+  const direct = pins.find((p) => String(p.number) === s) || pins.find((p) => String(p.name || '').toUpperCase() === su);
+  if (direct) return direct;
+  // 复合引脚名（USB-C 的 A1B12 / B4A9…）：拆成 A1 / B12 分别找。
+  // 同一份 spec 在真实符号（复合名）与模拟器（数字/简化名）里都能解析。
+  const parts = su.match(/^([A-Z]?\d+)([A-Z]?\d+)$/);
+  if (parts) {
+    for (const cand of [parts[1], parts[2]]) { const hit = pins.find((p) => String(p.name || '').toUpperCase() === cand) || pins.find((p) => String(p.number).toUpperCase() === cand); if (hit) return hit; }
+    for (const cand of [parts[1], parts[2]]) { const hit = pins.find((p) => String(p.name || '').toUpperCase().includes(cand)); if (hit) return hit; }
+  }
+  return pins.find((p) => su.length > 1 && String(p.name || '').toUpperCase().includes(su)) || pins.find((p) => String(p.name || '').toUpperCase().split(/[\/\-_]/).includes(su)) || null;
 }
 
 tool('sch_place_component', {
@@ -71,10 +81,10 @@ tool('sch_place_component', {
 tool('sch_place_components', {
   title: '批量放置器件', group: 'sch',
   description: '批量放置（≤25 个/次）：items 每项同 sch_place_component；不填坐标时按网格自动排空位，origin_mm 指定起点。返回每个器件的引脚表。',
-  schema: { items: z.array(z.object({ lcsc: zz.lcsc.optional(), name: z.string().optional(), designator: z.string().optional(), value: z.string().optional(), footprint: z.string().optional(), x_mm: mmOpt, y_mm: mmOpt, rotation: z.number().optional(), mirror: z.boolean().optional(), slot: z.number().optional().describe('网格槽位号（0 起）') })).min(1).max(25), cols: z.number().optional().describe('网格列数，默认 4'), step_mm: z.tuple([z.number(), z.number()]).optional().describe('网格步距(mm)，默认 (44,56)（保证相邻符号引脚/引线不互压）'), origin_mm: z.tuple([z.number(), z.number()]).optional(), page: z.string().optional(), board: z.string().optional() },
+  schema: { items: z.array(z.object({ lcsc: zz.lcsc.optional(), name: z.string().optional(), designator: z.string().optional(), value: z.string().optional(), footprint: z.string().optional(), x_mm: mmOpt, y_mm: mmOpt, rotation: z.number().optional(), mirror: z.boolean().optional(), slot: z.number().optional().describe('网格槽位号（0 起）') })).min(1).max(25), cols: z.number().optional().describe('网格列数，默认 4'), step_mm: z.tuple([z.number(), z.number()]).optional().describe('网格步距(mm)，默认 (60,80)（按真实符号引脚跨度实测，保证相邻引线/标签不互压）'), origin_mm: z.tuple([z.number(), z.number()]).optional(), page: z.string().optional(), board: z.string().optional() },
   async run(ctx, a) {
     const items = a.items.map((it) => { const o = { ...it }; if (it.x_mm !== undefined && it.y_mm !== undefined) { o.x = mmToSch(it.x_mm); o.y = mmToSch(it.y_mm); } delete o.x_mm; delete o.y_mm; return o; });
-    const [sx, sy] = a.step_mm || [44, 56]; const [ox, oy] = a.origin_mm || [20, 30];
+    const [sx, sy] = a.step_mm || [60, 80]; const [ox, oy] = a.origin_mm || [30, 40];
     const r = await ctx.transport.invoke(T.T_schPlace, { items, cols: a.cols || 4, stepX: mmToSch(sx), stepY: mmToSch(sy), originX: mmToSch(ox), originY: mmToSch(oy), page: a.page, board: a.board });
     ctx.hub.track('componentsPlaced', r.placed); if (r.placed) ctx.hub.log('sch', `🧩 批量放置 ${r.placed}/${items.length}`, { failed: r.failed });
     return { ok: r.failed === 0, placed: r.placed, failed: r.failed, results: r.results.map((x) => ({ ...x, x_mm: x.x !== undefined ? +schToMm(x.x).toFixed(2) : undefined, y_mm: x.y !== undefined ? +schToMm(x.y).toFixed(2) : undefined })), tip: r.failed ? '失败的项看 error/candidates（可能是 C 编号在系统库不存在，用 part_search 核对）' : 'sch_annotate 可重排位号；sch_connect_net 连线' };
@@ -157,7 +167,7 @@ tool('sch_connect_net', {
 });
 
 tool('sch_get_components', { title: '读取器件', group: 'sch', readOnly: true, description: '读取当前页器件（含引脚坐标、位号、型号、C编号、封装）。designators 过滤；withPins=false 更快', schema: { designators: z.array(z.string()).optional(), with_pins: z.boolean().optional(), include_flags: z.boolean().optional().describe('包含电源/地标识与标签（默认 false）'), page: z.string().optional() }, async run(ctx, a) { let list = await comps(ctx, { designators: a.designators, withPins: a.with_pins !== false, page: a.page }); if (!a.include_flags) list = list.filter((c) => !isFlag(c)); return { ok: true, page: ctx.hub.current.page || null, count: list.length, components: list.map((c) => ({ ...c, x_mm: +schToMm(c.x).toFixed(2), y_mm: +schToMm(c.y).toFixed(2), pins: c.pins?.map((p) => ({ ...p, x_mm: +schToMm(p.x).toFixed(2), y_mm: +schToMm(p.y).toFixed(2) })) })) }; } });
-tool('sch_get_pins', { title: '读取器件引脚', group: 'sch', readOnly: true, description: '返回某器件的真实引脚表（号/名/坐标）。连线和核对引脚名时先调它', schema: { designator: z.string() }, async run(ctx, a) { const list = await comps(ctx, { designators: [a.designator], withPins: true }); const c = list[0]; if (!c) return { ok: false, error: `找不到 ${a.designator}` }; return { ok: true, designator: c.designator, name: c.name, lcsc: c.supplierId, footprint: c.footprint, pins: c.pins.map((p) => ({ number: p.number, name: p.name, type: p.type, x_mm: +schToMm(p.x).toFixed(2), y_mm: +schToMm(p.y).toFixed(2) })) }; } });
+tool('sch_get_pins', { title: '读取器件引脚', group: 'sch', readOnly: true, description: '返回某器件的真实引脚表（号/名/坐标）。连线和核对引脚名时先调它', schema: { designator: z.string() }, async run(ctx, a) { const list = await comps(ctx, { designators: [a.designator], withPins: true }); const c = list[0]; if (!c) return { ok: false, error: `找不到 ${a.designator}` }; return { ok: true, designator: c.designator, name: c.name, lcsc: c.supplierId, footprint: c.footprint, pins: c.pins.map((p) => ({ id: p.id, number: p.number, name: p.name, type: p.type, noConnect: p.noConnect, x_mm: +schToMm(p.x).toFixed(2), y_mm: +schToMm(p.y).toFixed(2) })) }; } });
 tool('sch_get_wires', { title: '读取导线', group: 'sch', readOnly: true, description: '返回当前页导线（网络、折线坐标）', schema: { net: z.string().optional() }, async run(ctx, a) { const r = await ctx.transport.invoke(T.T_schGetWires, { net: a.net }); return { ...r, wires: r.wires.map((w) => ({ ...w, line_mm: w.line?.map((v) => +schToMm(v).toFixed(2)) })) }; } });
 
 tool('sch_modify', { title: '修改器件属性', group: 'sch', description: '批量修改：位置(mm)、旋转、位号、值(Value)、封装、是否加入 BOM/PCB', schema: { changes: z.array(z.object({ designator: z.string().optional(), id: z.string().optional(), x_mm: mmOpt, y_mm: mmOpt, rotation: z.number().optional(), mirror: z.boolean().optional(), designator_new: z.string().optional(), value: z.string().optional(), name: z.string().optional(), footprint: z.string().optional(), supplier_id: z.string().optional(), add_into_bom: z.boolean().optional(), add_into_pcb: z.boolean().optional(), attributes: z.record(z.string()).optional() })) }, async run(ctx, a) { const changes = a.changes.map((c) => { const o = { ...c }; if (c.x_mm !== undefined) o.x = mmToSch(c.x_mm); if (c.y_mm !== undefined) o.y = mmToSch(c.y_mm); if (c.designator_new) o.designatorNew = c.designator_new; if (c.supplier_id) o.supplierId = c.supplier_id; if (c.add_into_bom !== undefined) o.addIntoBom = c.add_into_bom; if (c.add_into_pcb !== undefined) o.addIntoPcb = c.add_into_pcb; delete o.x_mm; delete o.y_mm; return o; }); return ctx.transport.invoke(T.T_schModify, { changes }); } });
@@ -217,7 +227,7 @@ tool('sch_no_connect', {
       const list = await comps(ctx, { withPins: true, page: a.page });
       const nl = await ctx.transport.invoke(T.T_schNetlist, { type: 'JLCEDA', page: a.page });
       const used = new Set(); for (const n of nl.nets || []) for (const p of n.pins || []) used.add(`${p.designator}:${p.number}`);
-      for (const c of list) { if (isFlag(c)) continue; for (const p of c.pins || []) { const isPassive = p.type === 'passive' || !p.type; if (isPassive || p.noConnect) continue; if (used.has(`${c.designator}:${p.number}`) || p.net) continue; items.push({ component_id: c.id, pin_id: p.id, number: p.number, designator: c.designator }); } }
+      for (const c of list) { if (isFlag(c)) continue; for (const p of c.pins || []) { if (p.noConnect) continue; if (used.has(`${c.designator}:${p.number}`) || p.net) continue; const nm = String(p.name || ''); const isGndOrPower = /^(GND|VSS|AGND|VCC|VDD|VBUS|3V3|5V)/i.test(nm); if (isGndOrPower) continue; items.push({ component_id: c.id, pin_id: p.id, number: p.number, designator: c.designator }); } }
     }
     if (!items.length) return { ok: true, created: 0, tip: '没有需要标记的引脚（all_unused=true 可自动找）' };
     const need = [...new Set(items.filter((i) => !i.component_id).map((i) => i.designator).filter(Boolean))];

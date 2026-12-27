@@ -82,7 +82,7 @@ const briefSch = (c) => ({
   bom: safe(() => c.getState_AddIntoBom(), true), pcb: safe(() => c.getState_AddIntoPcb(), true), footprint: safe(() => { const f = c.getState_Footprint(); return f && f.name ? f.name : (typeof f === 'string' ? f : undefined); }),
   other: safe(() => c.getState_OtherProperty(), {}),
 });
-const briefPin = (p) => ({ number: String(p.getState_PinNumber()), name: p.getState_PinName(), x: p.getState_X(), y: p.getState_Y(), rotation: p.getState_Rotation(), length: safe(() => p.getState_PinLength()), type: safe(() => p.getState_pinType()), noConnect: safe(() => p.getState_NoConnected(), false), net: safe(() => p.getState_Net?.(), undefined) });
+const briefPin = (p) => ({ id: safe(() => p.getState_PrimitiveId()), number: String(p.getState_PinNumber()), name: p.getState_PinName(), x: p.getState_X(), y: p.getState_Y(), rotation: p.getState_Rotation(), length: safe(() => p.getState_PinLength()), type: safe(() => p.getState_pinType()), noConnect: safe(() => p.getState_NoConnected(), false), net: safe(() => p.getState_Net?.(), undefined) });
 async function pinsOf(id) { const ps = await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(id); return (ps || []).map(briefPin); }
 const briefWire = (w) => ({ id: w.getState_PrimitiveId(), net: safe(() => w.getState_Net()), line: safe(() => w.getState_Line()) });
 const briefPcbComp = (c) => ({
@@ -95,7 +95,8 @@ const briefPad = (p) => ({ number: String(p.getState_PadNumber()), x: p.getState
 async function padsOf(id) { const ps = await eda.pcb_PrimitiveComponent.getAllPinsByPrimitiveId(id); return (ps || []).map(briefPad); }
 const briefLine = (l) => ({ id: l.getState_PrimitiveId(), net: l.getState_Net(), layer: l.getState_Layer(), x1: l.getState_StartX(), y1: l.getState_StartY(), x2: l.getState_EndX(), y2: l.getState_EndY(), width: safe(() => l.getState_LineWidth()) });
 const briefVia = (v) => ({ id: v.getState_PrimitiveId(), net: v.getState_Net(), x: v.getState_X(), y: v.getState_Y(), hole: v.getState_HoleDiameter(), diameter: v.getState_Diameter() });
-const briefPoly = (p) => ({ id: p.getState_PrimitiveId(), net: p.getState_Net(), layer: p.getState_Layer(), line: safe(() => p.getState_Line()), width: safe(() => p.getState_LineWidth()) });
+const polyPts = (p) => { let g = null; try { if (has(p, 'getState_Polygon')) g = p.getState_Polygon(); } catch (e) {} if (!g) { try { if (has(p, 'getState_Line')) g = p.getState_Line(); } catch (e) {} } let arr = null; if (Array.isArray(g)) arr = g; else if (g && Array.isArray(g.polygon)) arr = g.polygon; else if (g && Array.isArray(g.points)) arr = g.points; else if (g && Array.isArray(g.path)) arr = g.path; if (!arr) return null; const pts = []; for (let i = 0; i + 1 < arr.length; i++) { const x = arr[i], y = arr[i + 1]; if (typeof x === 'number' && typeof y === 'number') { pts.push(x, y); i++; } } return pts.length >= 4 ? pts : null; };
+const briefPoly = (p) => ({ id: p.getState_PrimitiveId(), net: p.getState_Net(), layer: p.getState_Layer(), line: polyPts(p), polygon: safe(() => p.getState_Polygon()), width: safe(() => p.getState_LineWidth()) });
 async function saveBlob(blob, dir, fileName) {
   const fsx = eda.sys_FileSystem;
   const uri = dir.endsWith('/') ? dir + fileName : dir + '/' + fileName;
