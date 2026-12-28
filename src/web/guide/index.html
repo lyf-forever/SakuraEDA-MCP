@@ -249,7 +249,10 @@ firmware_effects_render(publish=true)</code><button class="copy">复制</button>
 <script src="/shared/sakura.js"></script>
 <script>
 const TOKEN = (new URLSearchParams(location.search).get('token')) || localStorage.getItem('sk_token') || '';
-const H = { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) };
+// GET 请求不带 content-type（避免触发不必要的预检）；POST 单独加
+const AUTH = TOKEN ? { authorization: 'Bearer ' + TOKEN } : {};
+const H = { ...AUTH, 'content-type': 'application/json' };
+const HG = AUTH;
 const $ = (id) => document.getElementById(id);
 
 // 生成目录
@@ -278,8 +281,9 @@ async function openVscode(file) {
 function toast(s) { const d = document.createElement('div'); d.textContent = s; Object.assign(d.style, { position: 'fixed', left: '50%', bottom: '40px', transform: 'translateX(-50%)', background: '#2a1b33', color: '#fff', padding: '11px 18px', borderRadius: '99px', fontSize: '13.5px', zIndex: 99, boxShadow: '0 8px 24px rgba(0,0,0,.4)' }); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
 async function checkEnv() {
   try {
-    const s = await (await fetch('/api/state', { headers: H })).json();
-    const v = await (await fetch('/api/vscode-status', { headers: H })).json().catch(() => null);
+    const s = await (await fetch('/api/state', { headers: HG })).json();
+    const v = await (await fetch('/api/vscode-status', { headers: HG })).json().catch(() => null);
+    if (!v) console.warn('[guide] vscode-status 读取失败');
     const bits = [];
     bits.push(`<b>传输</b> ${s.transport.mode}${s.transport.simulated ? '（模拟器）' : ''}`);
     bits.push(`<b>工程</b> ${s.current.project || '未打开'}`);
