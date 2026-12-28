@@ -5,9 +5,9 @@
         "type": "stdio",
         "command": "D:/software/NodeJS/node.exe",
         "args": [
-          "C:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea/src/index.js"
+          "D:/Embedded_learn/AI_auto/EDA-lceda/src/index.js"
         ],
-        "cwd": "C:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea",
+        "cwd": "D:/Embedded_learn/AI_auto/EDA-lceda",
         "env": {
           "LCEDA_MCP_TRANSPORT": "auto"
         },
