@@ -20,6 +20,25 @@
       "executable": "${workspaceFolder}/.pio/build/${input:env}/firmware.elf",
       "device": "${input:device}",
       "runToEntryPoint": "main"
+    },
+    {
+      "name": "C/C++ Runner: Debug Session",
+      "type": "cppdbg",
+      "request": "launch",
+      "args": [],
+      "stopAtEntry": false,
+      "externalConsole": true,
+      "cwd": "c:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea/lceda-pro_ai_boards/src",
+      "program": "c:/Users/lyf/.zcode/workspace/88560aca-be80-4e72-ab42-1e86fa6520ea/lceda-pro_ai_boards/src/build/Debug/outDebug",
+      "MIMode": "gdb",
+      "miDebuggerPath": "gdb",
+      "setupCommands": [
+        {
+          "description": "Enable pretty-printing for gdb",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        }
+      ]
     }
   ],
   "inputs": [

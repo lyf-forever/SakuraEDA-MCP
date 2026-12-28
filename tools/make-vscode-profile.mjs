@@ -87,6 +87,20 @@ w('.vscode/extensions.json', {
   unwantedRecommendations: [],
 });
 
+// ── .vscode/c_cpp_properties.json（显式配置，避免 VSCode 探测到宿主机 gcc）
+w('.vscode/c_cpp_properties.json', {
+  configurations: [{
+    name: 'PlatformIO',
+    includePath: ['/**', '/.pio/libdeps/**', '/.pio/build/**/include'],
+    defines: [],
+    compilerPath: '',
+    cStandard: 'c17',
+    cppStandard: 'c++17',
+    intelliSenseMode: 'gcc-arm',
+  }],
+  version: 4,
+});
+
 // ── platformio.ini
 w('platformio.ini', `; ⚡ 电小樱 · lceda-pro_ai_boards —— PlatformIO 工程模板
 ; 用法：改 board / framework / lib_deps 即可；或 pio project init --board <id> 重新生成
