@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import { defaultDataDir } from './core/util.js';
 
 export const AI_PRESETS = {
@@ -26,6 +27,8 @@ const DEFAULTS = () => ({
   site: { dir: null, title: 'Lyf', subtitle: '樱花硬件实验室 · Sakura Hardware Lab', baseUrl: '', autoPublish: true, deploy: 'local' },
   parts: { cacheTtlHours: 24, preferBasic: true, maxCandidates: 40 },
   safety: { snapshotBeforeWrite: true, requireApprovalForPlace: false },
+  // VSCode 固件工作区（lceda-pro_ai_boards）
+  vscode: { command: null, workspace: null, openMode: 'reuse' },
   locale: 'zh-CN',
   logLevel: 'info',
 });
@@ -82,6 +85,8 @@ export function loadConfig(overrides = {}, cwd = process.cwd()) {
   if (e.LCEDA_MCP_AI_MODEL) cfg.ai.model = e.LCEDA_MCP_AI_MODEL;
   if (e.LCEDA_MCP_AI_BASE_URL) cfg.ai.baseUrl = e.LCEDA_MCP_AI_BASE_URL;
   if (e.LCEDA_MCP_SITE_DIR) cfg.site.dir = e.LCEDA_MCP_SITE_DIR;
+  if (e.LCEDA_MCP_VSCODE) cfg.vscode.command = e.LCEDA_MCP_VSCODE;
+  if (e.LCEDA_MCP_VSCODE_WORKSPACE) cfg.vscode.workspace = e.LCEDA_MCP_VSCODE_WORKSPACE;
   cfg = deepMerge(cfg, overrides);
 
   // 路径展开
@@ -94,6 +99,8 @@ export function loadConfig(overrides = {}, cwd = process.cwd()) {
   if (!cfg.cliPath) cfg.cliPath = detected.cliPath;
   if (!cfg.projectsDir) cfg.projectsDir = detected.projectsDir;
   cfg.projectsDir = expand(cfg.projectsDir);
+  if (!cfg.vscode.workspace) cfg.vscode.workspace = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'lceda-pro_ai_boards');
+  cfg.vscode.workspace = expand(cfg.vscode.workspace);
   cfg.files = { userConfig: userFile, projectConfig: projFile };
   return cfg;
 }

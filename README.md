@@ -82,7 +82,8 @@ npx lceda-mcp register
 | [docs/03-工具手册.md](docs/03-工具手册.md) | 125 个工具速查（参数/示例/返回） |
 | [docs/04-教学指南.md](docs/04-教学指南.md) | **给别人上课怎么讲**：4 节课的教案、演示脚本、练习 |
 | [docs/05-踩坑日志.md](docs/05-踩坑日志.md) | 构建过程踩的 70+ 个坑与修法（最真实的部分） |
-| [docs/06-真实EDA实测.md](docs/06-真实EDA实测.md) | **V4.1.140 真机实测报告**：通过项、12 个真实环境问题与修复、限制 |
+| [docs/06-真实EDA实测.md](docs/06-真实EDA实测.md) | **V4.1.140 真机实测报告**：通过项、16 个真实环境问题与修复、限制 |
+| [docs/07-VSCode固件工作区.md](docs/07-VSCode固件工作区.md) | **VSCode 固件工作区**：PlatformIO/C++/串口/调试配置、三种打开方式、编译烧录、联动固件动画 |
 | [bridge-extension/README.md](bridge-extension/README.md) | 桥接扩展安装与原理 |
 
 ---

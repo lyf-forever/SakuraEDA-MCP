@@ -86,7 +86,8 @@ button.ok{background:linear-gradient(90deg,#22c55e,#3dff8f);box-shadow:0 6px 18p
       <div class="card"><h3>🩺 设计健康 <span class="sp" id="healthWhen"></span></h3><div class="score"><div class="ring"><svg width="128" height="128"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#ff5c9a"/><stop offset="1" stop-color="#9b6bff"/></linearGradient></defs><circle class="bg" cx="64" cy="64" r="54" fill="none" stroke-width="10"/><circle class="fg" id="ringFg" cx="64" cy="64" r="54" fill="none" stroke-width="10" stroke-dasharray="339.3" stroke-dashoffset="339.3"/></svg><div class="num"><b id="score">–</b><span id="vibe">等待评审</span></div></div><div class="meta"><span class="grade" id="grade">?</span><div>工程 <b id="proj">–</b></div><div>网络 <b id="nets">–</b> · 器件 <b id="comps">–</b></div><div class="muted" id="dims"></div></div></div></div>
       <div class="card"><h3>🎮 等级与成就 <span class="sp" id="xpTxt"></span></h3><div class="muted" id="lvl"></div><div class="bar"><i id="xpBar"></i></div><div class="chips" id="ach"></div></div>
       <div class="card"><h3>🔢 今日战绩</h3><div class="stats" id="stats"></div></div>
-      <div class="card"><h3>⚡ 快捷</h3><div class="row" style="margin-bottom:8px"><button class="ghost" onclick="qr()">📱 手机扫码</button><button class="ghost" onclick="openUrl('/site/')">🌸 个人网站</button></div><div class="muted">在 MCP 对话（ZCode / Claude / Cursor）里对 AI 说：<br>· “一键全自动设计” · “做一次设计体检” · “把固件效果做成动画”<br>手机端发的指导 AI 会用 guidance_take 读取。</div></div>
+      <div class="card"><h3>⚡ 快捷</h3><div class="row" style="margin-bottom:8px"><button class="ghost" onclick="qr()">📱 手机扫码</button><button class="ghost" onclick="openUrl('/site/')">🌸 个人网站</button></div>
+      <div class="row" style="margin-bottom:8px"><button onclick="openVscode()">🛠 打开 VSCode 写固件</button><button class="ghost" onclick="openUrl('/guide')">📖 使用指南</button></div><div class="muted">在 MCP 对话（ZCode / Claude / Cursor）里对 AI 说：<br>· “一键全自动设计” · “做一次设计体检” · “把固件效果做成动画”<br>手机端发的指导 AI 会用 guidance_take 读取。</div></div>
     </div>
     <div class="col col-main">
       <div class="card"><h3>📡 实时动态 <span class="sp" id="conn">连接中…</span></h3><div id="jobs"></div><div class="feed" id="feed"></div></div>
@@ -112,6 +113,15 @@ let state = null, approvals = new Map(), artifacts = [], feedItems = [];
 
 async function api(path, opts) { const r = await fetch(path, { ...opts, headers: { ...H, ...(opts?.headers || {}) } }); const j = await r.json().catch(() => ({})); return j; }
 function openUrl(u) { window.open(u, '_blank'); }
+async function openVscode(file) {
+  try {
+    const r = await fetch('/api/open-vscode', { method: 'POST', headers: H, body: JSON.stringify({ file: file || null }) });
+    const j = await r.json();
+    if (j.ok) alert('🛠 已打开 VSCode：' + (j.opened || 'lceda-pro_ai_boards'));
+    else alert('打开失败：' + (j.error || '') + '
+' + (j.tip || ''));
+  } catch (e) { alert('请求失败：' + e.message); }
+}
 function qr() { $('qrImg').src = '/qr' + (TOKEN ? '?token=' + encodeURIComponent(TOKEN) : ''); $('qrUrl').textContent = (state?.urls?.lan || state?.urls?.local || '') + '  （同一 Wi‑Fi 下扫码打开手机端）'; $('qr').classList.add('on'); }
 
 function renderState(s) {

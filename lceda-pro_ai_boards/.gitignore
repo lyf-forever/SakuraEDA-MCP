@@ -1,0 +1,6 @@
+.pio/
+firmware/*.elf
+firmware/*.bin
+firmware/*.hex
+firmware/*.uf2
+*.log

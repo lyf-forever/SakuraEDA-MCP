@@ -60,6 +60,7 @@ export function createHubServer(ctx) {
       // ── 公共静态 ──
       if (p === '/' ) return html(res, 200, dashboardHtml(ctx, url));
       if (p === '/m' || p === '/mobile') return html(res, 200, mobileHtml(ctx, url));
+      if (p === '/guide') return html(res, 200, guideHtml(ctx, url));
       if (p === '/favicon.ico') return serveFile(res, path.join(WEB_DIR, 'shared', 'favicon.svg'));
       if (p === '/shared/sakura.css') return serveFile(res, path.resolve(__dirname, '..', '..', '..', 'site-template', 'assets', 'sakura.css'));
       if (p === '/shared/sakura.js') return serveFile(res, path.resolve(__dirname, '..', '..', '..', 'site-template', 'assets', 'sakura.js'));
@@ -74,8 +75,12 @@ export function createHubServer(ctx) {
       if (p.startsWith('/files/')) { const file = safeJoin(path.join(cfg.dataDir, 'artifacts'), decodeURIComponent(p.slice(7))); return file ? serveFile(res, file, { download: q.dl === '1' }) : text(res, 403, 'Forbidden'); }
       // ── API ──
       if (p === '/api/state') return json(res, 200, stateJson(ctx));
+      if (p === '/api/vscode-status') { try { const { TOOLS } = await import('../tools/registry.js'); const t = TOOLS.find((x) => x.name === 'vscode_status'); return json(res, 200, await t.run(ctx, { check_extensions: q.ext !== '0' })); } catch (e) { return json(res, 500, { ok: false, error: e.message }); } }
       if (p === '/api/health') return json(res, 200, { ok: true, t: nowIso(), port: server.address()?.port });
       if (p === '/api/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' }); res.write(`event: hello\ndata: ${JSON.stringify({ type: 'hello', t: nowIso(), data: stateJson(ctx) })}\n\n`); sse.add(res); const ka = setInterval(() => { try { res.write(': ping\n\n'); } catch { clearInterval(ka); } }, 25000); req.on('close', () => { clearInterval(ka); sse.delete(res); }); return; }
+      if (p === '/api/open-vscode' && req.method === 'POST') {
+        try { const b = JSON.parse((await readBody(req)) || '{}'); const { TOOLS } = await import('../tools/registry.js'); const t = TOOLS.find((x) => x.name === 'vscode_open'); const r = await t.run(ctx, { file: b.file || undefined, new_file: b.new_file || undefined }); return json(res, r.ok ? 200 : 400, r); } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
+      }
       if (p === '/api/command' && req.method === 'POST') {
         const b = JSON.parse((await readBody(req)) || '{}');
         switch (b.type) {
@@ -136,6 +141,7 @@ export function createHubServer(ctx) {
 function offlineReply(ctx, msg) { const m = String(msg || ''); const st = stateJson(ctx); const h = st.current.health; const tips = [`我现在还没接 AI 大模型（配置：npx lceda-mcp setup --ai），但可以陪你看看状态～`, `当前工程：${st.current.project || '未打开'}${h ? `，健康分 ${h.score}（${h.grade} 级）` : ''}，传输：${st.transport.mode}。`]; if (/健康|评分|怎么样/.test(m)) tips.push(h ? '健康分来自 design_health：想提升就按 design_review 的 fixes 逐条修～' : '还没有评分：在 MCP 对话里说“做一次设计体检”就能生成。'); else if (/布局|layout/i.test(m)) tips.push('布局流程：pcb_layout_plan → pcb_layout_preview（会推到这里）→ 你在手机/控制台批准 → pcb_apply_layout。'); else if (/固件|动画/.test(m)) tips.push('固件效果：firmware_analyze → firmware_effects_infer → firmware_effects_render，GIF 会同步到这里。'); else tips.push('你可以直接在 MCP 对话里让 AI 做：auto_design / design_review / firmware_effects_render；手机端发的“指导”它会用 guidance_take 读取。'); return tips.join('\n'); }
 
 function dashboardHtml(ctx, url) { const file = path.join(WEB_DIR, 'dashboard', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
+function guideHtml(ctx, url) { const file = path.join(WEB_DIR, 'guide', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok); }
 function mobileHtml(ctx, url) { const file = path.join(WEB_DIR, 'mobile', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
 
 /** 启动 Hub（已占用端口则自动 +1），返回 server */

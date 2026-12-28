@@ -79,6 +79,7 @@ textarea:focus,input:focus{outline:none;border-color:var(--pink);box-shadow:0 0 
   <section class="tab" id="t-anim">
     <div class="card"><h3>🎬 板载效果预估 <small id="anTime"></small></h3><img class="gif" id="gif" alt="" style="display:none"><div class="empty" id="anEmpty">还没有动画：导入固件后让 AI 做 firmware_analyze → firmware_effects_render</div><div class="chips" id="fx"></div><a class="btn ghost" id="htmlLink" href="#" target="_blank" style="display:none">▶ 打开交互版 HTML</a></div>
     <div class="card"><h3>🎞️ 分镜</h3><img class="shot" id="sb" alt="" style="display:none"></div>
+    <div class="card"><h3>🛠 固件工作区 <small>VSCode</small></h3><div class="muted">lceda-pro_ai_boards 已配好 PlatformIO / C++ / 串口 / 调试。点下面直接在电脑上打开。</div><button class="btn" onclick="openVscode()">🛠 在电脑上打开 VSCode</button><a class="btn ghost" href="/guide" target="_blank" style="display:block;text-align:center;margin-top:8px">📖 完整使用指南</a></div>
   </section>
   <section class="tab" id="t-guide">
     <div class="card"><h3>📱 给 AI 发指导</h3><textarea id="txt" rows="3" placeholder="比如：把 USB 连接器放到左边板边；电源线加宽到 0.6mm；先别布线，我看看效果图…"></textarea><div class="chips" id="quick"></div><button class="btn" onclick="sendGuidance()">发送指导 →</button><div class="muted" style="margin-top:8px">AI 每做完一步会用 guidance_take 读取这里的指导；未读 <b id="pending">0</b> 条</div></div>
@@ -115,6 +116,13 @@ async function sendChat() { const v = $('chatIn').value.trim(); if (!v) return; 
   try { const r = await fetch('/api/chat', { method: 'POST', headers: H, body: JSON.stringify({ message: v }) }); const td = new TextDecoder(); let pend = ''; for await (const ch of r.body) { pend += td.decode(ch, { stream: true }); let i; while ((i = pend.indexOf('\n\n')) >= 0) { const l = pend.slice(0, i); pend = pend.slice(i + 2); if (!l.startsWith('data:')) continue; try { const o = JSON.parse(l.slice(5)); if (o.type === 'delta') buf += o.text; if (o.type === 'error') buf += '\n⚠️ ' + o.error; } catch { } } a.textContent = buf || '…'; } }
   catch (e) { a.textContent = '⚠️ ' + e.message; } }
 function pushChat(role, text) { const d = document.createElement('div'); d.className = 'li'; d.innerHTML = `<span class="x" style="color:${role === 'u' ? 'var(--pink)' : 'var(--text)'}">${role === 'u' ? '🧑 ' : '🌸 '}${esc(text)}</span>`; $('chat').appendChild(d); return d; }
+async function openVscode(file) {
+  try {
+    const r = await fetch('/api/open-vscode', { method: 'POST', headers: H, body: JSON.stringify({ file: file || null }) });
+    const j = await r.json();
+    toast(j.ok ? '🛠 已在电脑打开 VSCode' : '打开失败：' + (j.error || ''));
+  } catch (e) { toast('请求失败：' + e.message); }
+}
 async function decide(id, status) { const note = status === 'rejected' ? (prompt('打回原因（可选）：') || '') : ''; const r = await api('/api/command', { method: 'POST', body: JSON.stringify({ type: 'approval', id, status, note }) }); toast(r.ok ? (status === 'approved' ? '已批准 ✅' : '已打回 ❌') : '失败'); refresh(); }
 
 function render(s) {

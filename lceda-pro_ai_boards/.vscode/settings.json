@@ -1,0 +1,123 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "editor.tabSize": 4,
+  "editor.rulers": [
+    100,
+    120
+  ],
+  "editor.formatOnSave": false,
+  "editor.bracketPairColorization.enabled": true,
+  "C_Cpp.default.cStandard": "c17",
+  "C_Cpp.default.cppStandard": "c++17",
+  "C_Cpp.default.intelliSenseMode": "gcc-arm",
+  "C_Cpp.errorSquiggles": "enabled",
+  "C_Cpp.autocompleteAddParentheses": true,
+  "platformio-ide.useBuiltinPIOCore": true,
+  "platformio-ide.autoRebuild": true,
+  "platformio-ide.autoOpenUartMonitor": true,
+  "platformio-ide.activateProjectOnTextEditorChange": true,
+  "platformio-ide.showPlatformIOIDEToolbar": true,
+  "serialMonitor.defaultLineEnding": "\\n",
+  "serialMonitor.defaultBaudRate": 115200,
+  "serialMonitor.openMode": "beside",
+  "files.associations": {
+    "*.hex": "hex",
+    "*.bin": "hex",
+    "*.uf2": "hex",
+    "*.elf": "elf",
+    "*.ld": "linkerscript",
+    "*.sct": "linkerscript",
+    "*.icf": "linkerscript",
+    "*.ioc": "ini"
+  },
+  "files.exclude": {
+    "**/.git": true,
+    "**/.pio/build": true,
+    "**/.pio/libdeps": true
+  },
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "task.allowAutomaticTasks": "on",
+  "VsCodeTaskButtons.showCounter": true,
+  "VsCodeTaskButtons.tasks": [
+    {
+      "label": "$(tools) Build",
+      "task": "PIO: Build",
+      "description": "编译当前 PlatformIO 工程"
+    },
+    {
+      "label": "$(zap) Upload",
+      "task": "PIO: Upload",
+      "description": "编译并烧录"
+    },
+    {
+      "label": "$(plug) Monitor",
+      "task": "PIO: Monitor",
+      "description": "打开串口监视器"
+    },
+    {
+      "label": "$(beaker) Clean",
+      "task": "PIO: Clean",
+      "description": "清理构建产物"
+    }
+  ],
+  "C_Cpp_Runner.cCompilerPath": "gcc",
+  "C_Cpp_Runner.cppCompilerPath": "g++",
+  "C_Cpp_Runner.debuggerPath": "gdb",
+  "C_Cpp_Runner.cStandard": "",
+  "C_Cpp_Runner.cppStandard": "",
+  "C_Cpp_Runner.msvcBatchPath": "C:/Program Files/Microsoft Visual Studio/VR_NR/Community/VC/Auxiliary/Build/vcvarsall.bat",
+  "C_Cpp_Runner.useMsvc": false,
+  "C_Cpp_Runner.warnings": [
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "-Wshadow",
+    "-Wformat=2",
+    "-Wcast-align",
+    "-Wconversion",
+    "-Wsign-conversion",
+    "-Wnull-dereference"
+  ],
+  "C_Cpp_Runner.msvcWarnings": [
+    "/W4",
+    "/permissive-",
+    "/w14242",
+    "/w14287",
+    "/w14296",
+    "/w14311",
+    "/w14826",
+    "/w44062",
+    "/w44242",
+    "/w14905",
+    "/w14906",
+    "/w14263",
+    "/w44265",
+    "/w14928"
+  ],
+  "C_Cpp_Runner.enableWarnings": true,
+  "C_Cpp_Runner.warningsAsError": false,
+  "C_Cpp_Runner.compilerArgs": [],
+  "C_Cpp_Runner.linkerArgs": [],
+  "C_Cpp_Runner.includePaths": [],
+  "C_Cpp_Runner.includeSearch": [
+    "*",
+    "**/*"
+  ],
+  "C_Cpp_Runner.excludeSearch": [
+    "**/build",
+    "**/build/**",
+    "**/.*",
+    "**/.*/**",
+    "**/.vscode",
+    "**/.vscode/**"
+  ],
+  "C_Cpp_Runner.useAddressSanitizer": false,
+  "C_Cpp_Runner.useUndefinedSanitizer": false,
+  "C_Cpp_Runner.useLeakSanitizer": false,
+  "C_Cpp_Runner.showCompilationTime": false,
+  "C_Cpp_Runner.useLinkTimeOptimization": false,
+  "C_Cpp_Runner.msvcSecureNoWarnings": false
+}

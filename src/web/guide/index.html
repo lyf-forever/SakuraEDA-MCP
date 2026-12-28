@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>📖 电小樱 · 完整使用指南</title>
+<link rel="icon" href="/shared/icon.svg">
+<link rel="stylesheet" href="/shared/sakura.css">
+<style>
+:root{--bg:#0f0a1a;--panel:rgba(26,18,46,.76);--panel2:rgba(36,24,64,.55);--line:rgba(255,143,184,.18);--pink:#ff5c9a;--pink2:#ff8fb8;--violet:#9b6bff;--cyan:#4de1ff;--green:#3dff8f;--amber:#ffc94d;--text:#f3eefc;--muted:#a99cc7;--radius:16px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:radial-gradient(1200px 600px at 8% -8%,rgba(155,107,255,.24),transparent 58%),radial-gradient(900px 520px at 100% 0%,rgba(255,92,154,.2),transparent 58%),var(--bg);color:var(--text);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.75}
+#petals{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.35}
+a{color:var(--cyan);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:20px 22px 80px;display:grid;grid-template-columns:230px 1fr;gap:26px}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.toc{position:static !important;max-height:none !important}}
+header{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:8px 0 4px}
+header img{width:44px;height:44px;filter:drop-shadow(0 0 12px rgba(255,92,154,.5))}
+header h1{margin:0;font-size:21px;background:linear-gradient(90deg,#ff8fb8,#9b6bff,#4de1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+header small{display:block;color:var(--muted);font-size:12px;letter-spacing:1px}
+.toc{position:sticky;top:18px;align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;font-size:13px;max-height:calc(100vh - 40px);overflow:auto}
+.toc b{display:block;font-size:11px;letter-spacing:1.5px;color:var(--pink2);text-transform:uppercase;margin-bottom:8px}
+.toc a{display:block;padding:5px 8px;border-radius:8px;color:var(--muted);font-size:12.5px}
+.toc a:hover{background:rgba(255,92,154,.12);color:var(--text);text-decoration:none}
+.toc a.sub{padding-left:20px;font-size:12px;opacity:.85}
+main{min-width:0}
+section{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 24px;margin-bottom:18px;backdrop-filter:blur(8px)}
+h2{margin:0 0 14px;font-size:19px;display:flex;align-items:center;gap:10px;scroll-margin-top:20px}
+h2 .n{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:10px;background:linear-gradient(135deg,var(--pink),var(--violet));font-size:13px;font-weight:800;color:#fff;flex:none}
+h3{font-size:15px;margin:20px 0 8px;color:var(--pink2);scroll-margin-top:20px}
+h4{font-size:13.5px;margin:16px 0 6px;color:var(--cyan)}
+p{margin:8px 0;color:#ded6ee;font-size:14px}
+ul,ol{margin:8px 0;padding-left:22px;font-size:14px;color:#ded6ee}
+li{margin:4px 0}
+code{background:rgba(0,0,0,.35);border:1px solid var(--line);padding:1px 6px;border-radius:6px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#ffd7e8}
+pre{background:rgba(0,0,0,.45);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow:auto;font-size:12.5px;line-height:1.65;margin:10px 0;position:relative}
+pre code{background:none;border:0;padding:0;color:#e8e0f5}
+.copy{position:absolute;right:8px;top:8px;background:rgba(255,92,154,.18);border:1px solid var(--line);color:var(--pink2);border-radius:8px;padding:3px 9px;font-size:11px;cursor:pointer}
+.copy:hover{background:rgba(255,92,154,.32)}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:rgba(255,92,154,.12);color:var(--pink2);font-weight:600;white-space:nowrap}
+td{color:#ded6ee}
+tr:nth-child(even) td{background:rgba(255,255,255,.02)}
+.tip,.warn,.ok{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:13.5px;display:flex;gap:10px;align-items:flex-start}
+.tip{background:rgba(77,225,255,.1);border:1px solid rgba(77,225,255,.3)}
+.warn{background:rgba(255,201,77,.1);border:1px solid rgba(255,201,77,.35)}
+.ok{background:rgba(61,255,143,.09);border:1px solid rgba(61,255,143,.3)}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.btn{display:inline-flex;align-items:center;gap:7px;border:0;border-radius:12px;padding:11px 16px;font:inherit;font-weight:600;font-size:13.5px;color:#fff;background:linear-gradient(90deg,var(--pink),var(--violet));box-shadow:0 6px 18px rgba(255,92,154,.28);cursor:pointer;text-decoration:none}
+.btn:hover{transform:translateY(-1px);text-decoration:none}
+.btn.ghost{background:var(--panel2);border:1px solid var(--line);box-shadow:none;color:var(--text)}
+.btn.ghost:hover{border-color:var(--pink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.card b{color:var(--pink2);font-size:13.5px}
+.card p{margin:5px 0 0;font-size:12.5px;color:var(--muted)}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:rgba(155,107,255,.22);border:1px solid rgba(155,107,255,.4);color:#d9c9ff;margin-left:6px}
+.badge.g{background:rgba(61,255,143,.15);border-color:rgba(61,255,143,.35);color:#a9ffcd}
+.badge.a{background:rgba(255,201,77,.15);border-color:rgba(255,201,77,.35);color:#ffe3a3}
+footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padding:20px 0 0}
+.kbd{display:inline-block;background:rgba(255,255,255,.08);border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:11.5px;font-family:ui-monospace,monospace;color:#fff}
+</style>
+</head>
+<body>
+<canvas id="petals"></canvas>
+<div class="wrap">
+  <header>
+    <img src="/shared/icon.svg" alt=""><div><h1>📖 电小樱 · 完整使用指南</h1><small>SAKURAEDA MCP · 立创EDA AI 全自动化环境 · by Lyf</small></div>
+  </header>
+
+  <nav class="toc" id="toc"><b>目录</b></nav>
+
+  <main>
+    <section id="s0">
+      <h2><span class="n">0</span>这是什么</h2>
+      <p><b>电小樱（SakuraEDA MCP）</b> 把「立创EDA专业版」变成可由 AI 直接编程的硬件工厂。你只需描述需求（或给一份规格 JSON），它就能完成：<b>选型 → 原理图 → PCB 布局 → 预期效果图 → 布线 → DRC → 投产检查 → 导出 gerber/BOM</b>，并把每一步的图与报告同步到本控制台、手机和你的个人网站。</p>
+      <div class="grid2">
+        <div class="card"><b>⚡ 125+ 个 MCP 工具</b><p>12 个分组：环境 / 知识库 / 计算器 / 选型 / 工程 / 原理图 / PCB / 工作流 / AI / 固件 / 发布 / 移动端</p></div>
+        <div class="card"><b>🧠 三种传输</b><p>官方 CLI（V4.1.70+，已实测 V4.1.140）/ 桥接扩展（旧版 2.2/3.x）/ 内置模拟器（教学零风险）</p></div>
+        <div class="card"><b>🛠 VSCode 固件工作区</b><p>一键打开 <code>lceda-pro_ai_boards</code>，PlatformIO / C++ / 串口 / Cortex-Debug 全配好</p></div>
+        <div class="card"><b>📱 手机 + 🌸 个人网站</b><p>手机扫码远程看进度、发指导、审批布局；网站自动归档效果图/动画/报告</p></div>
+      </div>
+      <div class="btns">
+        <button class="btn" onclick="openVscode()">🛠 打开 VSCode 写固件</button>
+        <a class="btn ghost" href="/">⚡ 回到控制台</a>
+        <a class="btn ghost" href="/m/" target="_blank">📱 手机端</a>
+        <a class="btn ghost" href="/site/" target="_blank">🌸 个人网站</a>
+      </div>
+      <div class="ok" id="envLine"><span>⚡</span><div>正在读取环境状态…</div></div>
+    </section>
+
+    <section id="s1">
+      <h2><span class="n">1</span>三步上手</h2>
+      <h3>① 配置 AI（可选，但强烈推荐）</h3>
+      <pre><code>npx lceda-mcp setup --ai --provider zhipu --key &lt;你的KEY&gt;
+# 或本地模型（无需 Key）
+npx lceda-mcp setup --ai --provider ollama --model qwen2.5:7b</code><button class="copy">复制</button></pre>
+      <p>支持的 provider：<code>zhipu</code> / <code>deepseek</code> / <code>moonshot</code> / <code>dashscope</code> / <code>openai</code> / <code>ollama</code> / <code>lmstudio</code> / <code>custom</code>。</p>
+
+      <h3>② 在 AI 客户端里开始设计</h3>
+      <p>新开一个 ZCode 会话，对 AI 说：</p>
+      <pre><code>用 auto_design 跑一遍 examples/esp32c3-mini.json</code><button class="copy">复制</button></pre>
+      <p>或者用一句话描述需求：</p>
+      <pre><code>一键全自动设计一块 ESP32-C3 迷你开发板，55×32mm，带 USB-C、CH340、LDO、LED 和按键</code><button class="copy">复制</button></pre>
+
+      <h3>③ 打开固件工作区写程序</h3>
+      <pre><code># 在 MCP 对话里说「打开固件工作区」，或直接点上方按钮
+vscode_open()</code><button class="copy">复制</button></pre>
+      <p>VSCode 打开 <code>lceda-pro_ai_boards</code> → 改 <code>platformio.ini</code> 的 board → <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">B</span> 编译 → 任务 <code>PIO: Upload</code> 烧录 → 编译产物自动进 <code>firmware/</code>。</p>
+    </section>
+
+    <section id="s2">
+      <h2><span class="n">2</span>Web 入口（本页所在的地方）</h2>
+      <p>本控制台就是系统的<b>嵌入式 Web 操作台</b>，由 MCP 进程自带（默认 <code>http://127.0.0.1:7357/</code>），无需单独部署。三个页面：</p>
+      <table>
+        <tr><th>页面</th><th>用途</th><th>关键能力</th></tr>
+        <tr><td><code>/</code> ⚡ 控制台</td><td>桌面端总览</td><td>健康分环、实时事件流、后台任务进度、产物画廊、审批、AI 聊天、当前板截图</td></tr>
+        <tr><td><code>/m/</code> 📱 手机端</td><td>手机/平板（PWA）</td><td>看进度/效果图/动画、发指导、一键审批、聊天；可添加到主屏幕</td></tr>
+        <tr><td><code>/guide</code> 📖 本页</td><td>完整使用指南</td><td>功能地图、命令速查、VSCode 固件工作区、FAQ</td></tr>
+        <tr><td><code>/site/</code> 🌸 个人网站</td><td>对外展示</td><td>樱花主题静态站（Lyf），自动归档布局图/动画/报告</td></tr>
+      </table>
+      <div class="tip"><span>💡</span><div>手机访问：<code>mobile_status</code> 出二维码，或本页顶部「📱 手机端」。同一 Wi‑Fi 需要 <code>npx lceda-mcp setup --lan</code> 后重启 Hub。</div></div>
+    </section>
+
+    <section id="s3">
+      <h2><span class="n">3</span>四大功能模块</h2>
+
+      <h3>3.1 设计自动化（原理图 → PCB）</h3>
+      <pre><code>auto_design(spec_file="examples/esp32c3-mini.json")   # 一键 18 步
+design_review(ai=true, publish_report=true)          # 规则 + 健康分 + AI 评审
+fab_ready_check()                                    # 投产前检查
+pcb_export(kind="gerber")                            # 导出生产文件
+order_links()                                        # 生成下单链接草稿</code><button class="copy">复制</button></pre>
+
+      <h3>3.2 固件效果预估</h3>
+      <p>导入编译好的固件（ELF / Intel HEX / BIN / UF2）→ 静态分析 → 推断板载效果 → 生成 <b>GIF 动画 + 12 格分镜 + 自包含 HTML</b>，并发布到手机与网站。</p>
+      <pre><code>firmware_analyze(file="firmware/esp32-c3-devkitm-1_firmware.elf")
+firmware_effects_infer(ai=true)
+firmware_effects_render(publish=true)</code><button class="copy">复制</button></pre>
+
+      <h3>3.3 VSCode 固件工作区</h3>
+      <p>内置 <code>lceda-pro_ai_boards</code> 工作区，已配好：</p>
+      <table>
+        <tr><th>配置</th><th>内容</th></tr>
+        <tr><td><code>.vscode/settings.json</code></td><td>C17 / C++17、gcc-arm IntelliSense、PlatformIO、串口默认 115200、<code>.hex/.bin/.ld</code> 文件关联</td></tr>
+        <tr><td><code>.vscode/tasks.json</code></td><td>PIO Build（默认 Ctrl+Shift+B）/ Upload / Monitor / Clean / 新建 ESP32-C3 & STM32F103 工程</td></tr>
+        <tr><td><code>.vscode/launch.json</code></td><td>Cortex-Debug 模板（J-Link / ST-Link），填芯片型号即可断点调试</td></tr>
+        <tr><td><code>.vscode/extensions.json</code></td><td>推荐插件清单（PlatformIO、C/C++、串口监视器、Hex 编辑器、Cortex-Debug…）</td></tr>
+        <tr><td><code>platformio.ini</code></td><td>ESP32-C3（Arduino）+ STM32F103（bluepill）两套环境</td></tr>
+        <tr><td><code>scripts/copy_firmware.py</code></td><td>编译后自动复制到 <code>firmware/&lt;env&gt;_firmware.elf</code></td></tr>
+      </table>
+      <div class="btns"><button class="btn" onclick="openVscode()">🛠 现在打开 VSCode</button><button class="btn ghost" onclick="openVscode('src/main.cpp')">打开示例 main.cpp</button></div>
+
+      <h3>3.4 移动端与个人网站</h3>
+      <pre><code>mobile_status(qr=true)        # 手机端二维码
+guidance_take(wait_ms=20000)  # AI 读取手机发来的指导
+pcb_layout_preview(request_approval=true)  # 效果图 → 手机审批
+publish_report(kind="full")   # 报告发到网站</code><button class="copy">复制</button></pre>
+    </section>
+
+    <section id="s4">
+      <h2><span class="n">4</span>命令速查</h2>
+      <h3>4.1 终端命令</h3>
+      <table>
+        <tr><th>命令</th><th>作用</th></tr>
+        <tr><td><code>npx lceda-mcp doctor</code></td><td>环境体检（EDA 版本 / 传输 / AI / Hub / 目录）</td></tr>
+        <tr><td><code>npx lceda-mcp demo --keep --open</code></td><td>模拟器跑一遍全流程并打开控制台</td></tr>
+        <tr><td><code>npx lceda-mcp hub --lan --open</code></td><td>只启动控制台/手机端/桥接服务</td></tr>
+        <tr><td><code>npx lceda-mcp tools [group]</code></td><td>列出全部 MCP 工具</td></tr>
+        <tr><td><code>npx lceda-mcp register [--scope user]</code></td><td>注册到 ZCode（工作区 / 用户级）</td></tr>
+        <tr><td><code>npx lceda-mcp setup --ai --lan --site-url ...</code></td><td>生成/修改配置</td></tr>
+        <tr><td><code>npx lceda-mcp build-ext</code></td><td>打包桥接扩展（旧版 EDA）</td></tr>
+        <tr><td><code>npm test</code></td><td>跑 31 个测试</td></tr>
+      </table>
+      <h3>4.2 最常用的 12 个 MCP 工具</h3>
+      <table>
+        <tr><th>工具</th><th>用途</th></tr>
+        <tr><td><code>env_doctor</code></td><td>先体检，确认能连上 EDA</td></tr>
+        <tr><td><code>next_step</code></td><td>不知道下一步做什么就问它</td></tr>
+        <tr><td><code>part_smart_select</code></td><td>按规格智能选型（带评分与理由）</td></tr>
+        <tr><td><code>kb_search</code></td><td>查电路积木 / 引脚 / 工艺规则</td></tr>
+        <tr><td><code>calc_led_resistor</code> 等 26 个</td><td>工程计算器</td></tr>
+        <tr><td><code>sch_place_block</code></td><td>一键放一个电路积木</td></tr>
+        <tr><td><code>pcb_layout_plan</code></td><td>智能布局规划（可解释理由）</td></tr>
+        <tr><td><code>pcb_layout_preview</code></td><td>生成预期效果图 + 发布 + 审批</td></tr>
+        <tr><td><code>pcb_auto_route</code></td><td>官方自动布线</td></tr>
+        <tr><td><code>design_review</code></td><td>规则 + 健康分 + AI 评审</td></tr>
+        <tr><td><code>firmware_effects_render</code></td><td>固件效果动画</td></tr>
+        <tr><td><code>vscode_open</code></td><td>打开固件工作区写程序</td></tr>
+      </table>
+      <p class="tip" style="display:block"><b>完整 127 个工具</b>：终端跑 <code>npx lceda-mcp tools</code>，或看 <code>docs/03-工具手册.md</code>。</p>
+    </section>
+
+    <section id="s5">
+      <h2><span class="n">5</span>VSCode 固件编写工作流</h2>
+      <h3>5.1 新建一个板子的固件</h3>
+      <ol>
+        <li>点上方「🛠 打开 VSCode 写固件」（或 MCP 里 <code>vscode_open()</code>）。</li>
+        <li>命令面板 <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">P</span> → <code>PlatformIO: New Project</code>，选你的芯片；或跑任务 <code>PIO: New Project (ESP32-C3)</code>。</li>
+        <li>代码写进 <code>src/</code>；库加到 <code>platformio.ini</code> 的 <code>lib_deps</code>。</li>
+        <li><span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">B</span> 编译；任务 <code>PIO: Upload</code> 烧录；<code>PIO: Monitor</code> 看串口。</li>
+        <li>编译产物自动进 <code>firmware/</code>。</li>
+      </ol>
+      <h3>5.2 让电小樱预估「跑起来是什么样」</h3>
+      <pre><code>firmware_analyze(file="firmware/esp32-c3-devkitm-1_firmware.elf")
+firmware_effects_infer(ai=true)
+firmware_effects_render(publish=true)</code><button class="copy">复制</button></pre>
+      <p>生成的 GIF / 分镜 / HTML 会出现在控制台「产物」、手机端「动画」页，以及个人网站。</p>
+      <div class="warn"><span>⚠️</span><div><b>固件是 3.3V 逻辑</b>：烧录前确认目标板电压与引脚定义，尤其是 5V 器件与 USB 供电。<b>不要</b>在未确认原理图的情况下直接给自制板上电。</div></div>
+    </section>
+
+    <section id="s6">
+      <h2><span class="n">6</span>FAQ 与排错</h2>
+      <h3>Q: 控制台打不开 / 端口被占？</h3>
+      <p>Hub 会自动尝试 <code>7357~7366</code>，看终端打印的实际端口；或 <code>npx lceda-mcp hub --port 7400</code> 指定。</p>
+      <h3>Q: 手机连不上？</h3>
+      <p>手机和电脑必须同一 Wi‑Fi；<code>npx lceda-mcp setup --lan</code> 后重启 Hub；Windows 防火墙放行 Node.js 专用网络。</p>
+      <h3>Q: `doctor` 显示「客户端版本过低 / 无内置 CLI」？</h3>
+      <p>升级到 <b>V4.1.70+</b>（推荐 V4.1.140），或装桥接扩展 <code>dist/lceda-sakura-bridge.eext</code>，或先用模拟器 <code>--transport sim</code> 体验。</p>
+      <h3>Q: 自动布线返回 completed 但 0 走线？</h3>
+      <p>已修复。历史上是传了 <code>optimization / existingPrimitiveMode / engineConfig</code> 三个参数导致的；现在不传任何 props。如果还遇到，检查板上是否已有覆铜（工具会自动清理）。</p>
+      <h3>Q: 真实 EDA 和控制台显示不一致？</h3>
+      <p>控制台显示的是 MCP 进程内存里的 Hub 状态（工具调用驱动）；真实 EDA 以客户端为准。刷新页面即可拉最新 <code>/api/state</code>。</p>
+      <h3>Q: AI 未配置还能用吗？</h3>
+      <p>能。选型评分、布局、DRC、评审、计算器、固件动画全部是本地算法；AI 只是加分项（评审/咨询/Agent）。</p>
+      <h3>Q: VSCode 打开失败？</h3>
+      <p>确认 <code>vscode_status</code> 里「VSCode」为 ✓；若装在非标准位置，配置 <code>vscode.command</code> 指向 <code>.../bin/code.cmd</code>。</p>
+      <div class="btns"><button class="btn ghost" onclick="checkEnv()">🔄 重新检测环境</button><a class="btn ghost" href="/">⚡ 控制台</a></div>
+    </section>
+
+    <section id="s7">
+      <h2><span class="n">7</span>安全与边界</h2>
+      <ul>
+        <li>所有操作在<b>你本机</b>执行，工程文件不上传。</li>
+        <li>Hub 默认只监听 <code>127.0.0.1</code>；<code>--lan</code> 才局域网可见，建议同时设 <code>hub.token</code>。</li>
+        <li>桥接扩展只连本机 Hub，可随时暂停/卸载。</li>
+        <li>AI 调用只发送设计摘要（器件/网表/布局图），不含工程文件本体。</li>
+        <li>模拟器模式完全隔离，适合教学演示。</li>
+        <li><b>投产前必须人工确认</b> DRC 工艺类规则（铜厚/间距）与 BOM 替代料。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>⚡ 电小樱 · SakuraEDA MCP · 作者 Lyf · 樱花 × 霓虹 🌸<br><span id="ver"></span></footer>
+</div>
+<script src="/shared/sakura.js"></script>
+<script>
+const TOKEN = (new URLSearchParams(location.search).get('token')) || localStorage.getItem('sk_token') || '';
+const H = { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) };
+const $ = (id) => document.getElementById(id);
+
+// 生成目录
+const secs = [...document.querySelectorAll('main section')];
+const toc = $('toc');
+for (const s of secs) {
+  const h2 = s.querySelector('h2'); if (!h2) continue;
+  const a = document.createElement('a'); a.href = '#' + s.id; a.textContent = h2.textContent.trim(); toc.appendChild(a);
+  for (const h3 of s.querySelectorAll('h3')) {
+    if (!h3.id) h3.id = s.id + '-' + [...s.querySelectorAll('h3')].indexOf(h3);
+    const b = document.createElement('a'); b.className = 'sub'; b.href = '#' + h3.id; b.textContent = '· ' + h3.textContent.trim(); toc.appendChild(b);
+  }
+}
+// 复制按钮
+for (const btn of document.querySelectorAll('.copy')) {
+  btn.onclick = async () => { const code = btn.parentElement.querySelector('code').innerText; try { await navigator.clipboard.writeText(code); btn.textContent = '已复制 ✓'; setTimeout(() => (btn.textContent = '复制'), 1500); } catch { btn.textContent = '复制失败'; } };
+}
+async function openVscode(file) {
+  try {
+    const r = await fetch('/api/open-vscode', { method: 'POST', headers: H, body: JSON.stringify({ file: file || null }) });
+    const j = await r.json();
+    if (j.ok) toast('🛠 已打开 VSCode：' + (j.opened || 'lceda-pro_ai_boards'));
+    else alert('打开失败：' + (j.error || '未知错误') + '\n' + (j.tip || ''));
+  } catch (e) { alert('请求失败：' + e.message); }
+}
+function toast(s) { const d = document.createElement('div'); d.textContent = s; Object.assign(d.style, { position: 'fixed', left: '50%', bottom: '40px', transform: 'translateX(-50%)', background: '#2a1b33', color: '#fff', padding: '11px 18px', borderRadius: '99px', fontSize: '13.5px', zIndex: 99, boxShadow: '0 8px 24px rgba(0,0,0,.4)' }); document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+async function checkEnv() {
+  try {
+    const s = await (await fetch('/api/state', { headers: H })).json();
+    const v = await (await fetch('/api/vscode-status', { headers: H })).json().catch(() => null);
+    const bits = [];
+    bits.push(`<b>传输</b> ${s.transport.mode}${s.transport.simulated ? '（模拟器）' : ''}`);
+    bits.push(`<b>工程</b> ${s.current.project || '未打开'}`);
+    bits.push(`<b>AI</b> ${s.ai.configured ? s.ai.model : '未配置'}`);
+    bits.push(`<b>工具调用</b> ${s.stats.toolCalls} 次`);
+    bits.push(`<b>等级</b> Lv.${s.level.level} ${s.level.title}`);
+    if (v) bits.push(`<b>VSCode</b> ${v.ok ? '✓ 就绪' : '✗ ' + (v.error || '未就绪')}`);
+    $('envLine').innerHTML = `<span>✅</span><div>${bits.join(' · ')}</div>`;
+    $('ver').textContent = 'v' + (s.version || '1.0.0') + ' · ' + new Date(s.now || Date.now()).toLocaleString('zh-CN');
+  } catch (e) { $('envLine').innerHTML = `<span>⚠️</span><div>读取环境失败：${e.message}</div>`; }
+}
+checkEnv();
+</script>
+</body>
+</html>

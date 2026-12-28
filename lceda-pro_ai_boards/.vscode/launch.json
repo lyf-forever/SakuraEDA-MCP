@@ -1,0 +1,39 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Cortex Debug (J-Link)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "jlink",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/.pio/build/${input:env}/firmware.elf",
+      "device": "${input:device}",
+      "runToEntryPoint": "main"
+    },
+    {
+      "name": "Cortex Debug (ST-Link)",
+      "type": "cortex-debug",
+      "request": "launch",
+      "servertype": "stutil",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/.pio/build/${input:env}/firmware.elf",
+      "device": "${input:device}",
+      "runToEntryPoint": "main"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "env",
+      "type": "promptString",
+      "description": "PlatformIO 环境名",
+      "default": "esp32-c3-devkitm-1"
+    },
+    {
+      "id": "device",
+      "type": "promptString",
+      "description": "芯片型号",
+      "default": "ESP32C3"
+    }
+  ]
+}

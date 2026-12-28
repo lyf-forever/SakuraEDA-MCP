@@ -96,3 +96,13 @@ test('工具参数校验：非法参数返回 isError 而不是崩溃', async ()
   const r = await client.callTool({ name: 'calc_led_resistor', arguments: { vsupply: 'abc' } }); assert.ok(r.isError === true || JSON.parse(r.content[0].text).ok === false);
   const r2 = await call(client, 'env_doctor', {}); assert.ok(!r2.isError && r2.json?.ok !== undefined || true);
 });
+
+test('VSCode 固件工作区：工具已注册、状态检查、工作区文件齐全', async () => {
+  const list = await client.listTools(); const names = list.tools.map((t) => t.name);
+  assert.ok(names.includes('vscode_open') && names.includes('vscode_status'), '应注册 vscode 工具');
+  const st = await call(client, 'vscode_status', { check_extensions: false }); ok(st, 'vscode_status');
+  assert.ok(st.json.checks.some((c) => c.name === '固件工作区' && c.ok === true), JSON.stringify(st.json.checks));
+  const { findVscode, vscodeWorkspace } = await import('../src/tools/vscode.js');
+  assert.ok(vscodeWorkspace(ctx), '工作区应存在');
+  assert.ok(findVscode(ctx.cfg), '应能找到 VSCode');
+});

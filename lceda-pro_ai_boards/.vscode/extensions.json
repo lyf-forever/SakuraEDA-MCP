@@ -1,0 +1,19 @@
+{
+  "recommendations": [
+    "platformio.platformio-ide",
+    "ms-vscode.cpptools",
+    "ms-vscode.cpptools-extension-pack",
+    "ms-vscode.vscode-serial-monitor",
+    "ms-vscode.hexeditor",
+    "keroc.hex-fmt",
+    "marus25.cortex-debug",
+    "dan-c-underwood.arm",
+    "zixuanwang.linkerscript",
+    "llvm-vs-code-extensions.vscode-clangd",
+    "twxs.cmake",
+    "ms-vscode.cmake-tools",
+    "spencerwmiles.vscode-task-buttons",
+    "ms-ceintl.vscode-language-pack-zh-hans"
+  ],
+  "unwantedRecommendations": []
+}
