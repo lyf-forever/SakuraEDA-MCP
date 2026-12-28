@@ -88,10 +88,11 @@ w('.vscode/extensions.json', {
 });
 
 // ── .vscode/c_cpp_properties.json（显式配置，避免 VSCode 探测到宿主机 gcc）
+const WF = '${workspaceFolder}';
 w('.vscode/c_cpp_properties.json', {
   configurations: [{
     name: 'PlatformIO',
-    includePath: ['/**', '/.pio/libdeps/**', '/.pio/build/**/include'],
+    includePath: [WF + '/**', WF + '/.pio/libdeps/**', WF + '/.pio/build/**/include'],
     defines: [],
     compilerPath: '',
     cStandard: 'c17',

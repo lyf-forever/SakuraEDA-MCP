@@ -1,15 +1,17 @@
 {
   "configurations": [
     {
-      "name": "windows-gcc-x86",
+      "name": "PlatformIO",
       "includePath": [
-        "${workspaceFolder}/**"
+        "${workspaceFolder}/**",
+        "${workspaceFolder}/.pio/libdeps/**",
+        "${workspaceFolder}/.pio/build/**/include"
       ],
       "defines": [],
-      "compilerPath": "E:/LVGL/NXP/GuiGuider_v1.9.1/Gui-Guider/environment/mingw/bin/gcc.exe",
-      "cStandard": "${default}",
-      "cppStandard": "${default}",
-      "intelliSenseMode": "windows-gcc-x86"
+      "compilerPath": "",
+      "cStandard": "c17",
+      "cppStandard": "c++17",
+      "intelliSenseMode": "gcc-arm"
     }
   ],
   "version": 4
