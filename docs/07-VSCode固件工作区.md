@@ -118,7 +118,7 @@ firmware_effects_render(publish=true)
 **Q: `pio` 命令找不到？**
 PlatformIO 装好后在 `~/.platformio/penv/Scripts/pio.exe`。VSCode 的 PlatformIO 插件会自动用它；终端可直接调绝对路径。
 
-**Q: 路径带空格（如 `D:/visual stdio code/...`）怎么办？**
+**Q: VSCode 装在带空格的路径怎么办？**
 `code.cmd` 内部用 `%~dp0` 拼路径，从 cmd 调用会被空格破坏。本项目的 `vscode_open` 工具**直接调 `Code.exe`**（内含 cli.js），不经过 shell，路径带空格也能用。
 
 **Q: 想换工作区位置？**
@@ -151,11 +151,11 @@ PlatformIO 装好后在 `~/.platformio/penv/Scripts/pio.exe`。VSCode 的 Platfo
 
 | 项 | 结果 |
 |---|---|
-| VSCode 版本 | 1.151.1（`D:/visual stdio code/Microsoft VS Code`） |
-| 已装插件 | 83 个，关键 5 个（PlatformIO / C++ / Serial / Hex / Cortex-Debug）齐全 |
+| VSCode 版本 | **1.102.3 portable**（`D:/VSCode-win32-x64-1.102.3`，配置在 `data/user-data`） |
+| 已装插件 | 58 个可见，关键 4 个（PlatformIO / C++ / Hex / Cortex-Debug）齐全 |
 | PlatformIO Core | 6.1.18 |
-| `vscode_status` | 5/5 检查通过 |
-| `vscode_open` | 成功拉起窗口，标题 `main.cpp - lceda-pro_ai_boards - Visual Studio Code` |
+| `vscode_status` | **6/6 检查通过**（含 VSCode Profile） |
+| `vscode_open` | 成功拉起窗口，标题 `platformio.ini - lceda-pro_ai_boards - lceda-pro_ai_boards - Visual Studio Code` |
 | Web 入口 | 控制台 / 手机端 / 指南页三处按钮均可点，`POST /api/open-vscode` 返回 `ok:true` |
 
 ---
@@ -186,7 +186,7 @@ PlatformIO 装好后在 `~/.platformio/penv/Scripts/pio.exe`。VSCode 的 Platfo
 2. 左下角齿轮 → **配置文件** → 应看到 `STM32`、`GD32`、`ESP32`、**`lceda-pro_ai_boards`**
 3. 或点左下角头像/齿轮 → 「配置文件」子菜单
 
-> 注意：如果你打开的是 `D:\visual stdio code` 那个**安装版** VSCode，它的 Profile 列表里也有一个同名项（我之前误建的）。**以 portable 版（`D:\VSCode-win32-x64-1.102.3`）里的那个为准。**
+> 说明：`D:isual stdio code` 安装版 VSCode 里之前误建的同名 Profile **已彻底删除**，现在只在 portable 版里存在一份。
 
 ### 9.4 工具侧如何带 Profile 启动
 

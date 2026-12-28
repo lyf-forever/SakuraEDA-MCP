@@ -11,7 +11,7 @@ const WIN_ROOTS = [
   // portable 版优先（用户实际在用，配置/Profile 都在 data/user-data 下）
   'D:/VSCode-win32-x64-1.102.3',
   'D:/VS Code',
-  'D:/visual stdio code/Microsoft VS Code',
+  'D:/VSCode-win32-x64',
   'C:/Program Files/Microsoft VS Code',
   'C:/Program Files (x86)/Microsoft VS Code',
   'C:/Users/' + (process.env.USERNAME || '') + '/AppData/Local/Programs/Microsoft VS Code',
