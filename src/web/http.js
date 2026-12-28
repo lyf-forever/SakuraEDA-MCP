@@ -71,6 +71,19 @@ export function createHubServer(ctx) {
       if (p === '/qr') { const u = lanUrls(cfg).lan || lanUrls(cfg).local; const png = await QRCode.toBuffer(u, { type: 'png', width: 360, margin: 1, color: { dark: '#b4285a', light: '#fff5f9' } }); res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }); return res.end(png); }
       // ── 网站预览 / 产物 ──
       if (!authed(req, url)) return text(res, 401, '需要 token');
+      // ── 文档浏览：/docs/08-保姆级操作手册.md（Markdown 直接返回，浏览器可预览） ──
+      if (p === '/docs' || p.startsWith('/docs/')) {
+        const rel = p === '/docs' ? '' : decodeURIComponent(p.slice(6));
+        const docsDir = path.resolve(WEB_DIR, '..', '..', 'docs');
+        const file = rel ? path.resolve(docsDir, rel) : path.join(docsDir, '00-开始在这里.md');
+        if (!file.startsWith(docsDir + path.sep) && file !== path.join(docsDir, '00-开始在这里.md')) return text(res, 403, 'Forbidden');
+        if (!fs.existsSync(file)) {
+          // 列目录
+          if (!rel) { const list = fs.readdirSync(docsDir).filter((x) => x.endsWith('.md')).map((x) => '<li><a href="/docs/' + encodeURIComponent(x) + '">' + x + '</a></li>').join(''); return html(res, 200, '<!doctype html><meta charset=utf-8><title>docs</title><style>body{font-family:system-ui;padding:30px;background:#0f0a1a;color:#eee}a{color:#ff8fb8}li{margin:8px 0}</style><h1>📚 文档</h1><ul>' + list + '</ul>'); }
+          return text(res, 404, 'Not found');
+        }
+        return serveFile(res, file, { download: q.dl === '1' });
+      }
       if (p === '/site' || p.startsWith('/site/')) { const rel = p === '/site' ? '' : p.slice(6); let file = safeJoin(cfg.site?.dir || path.join(cfg.dataDir, 'site'), rel); if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html'); return serveFile(res, file); }
       if (p.startsWith('/files/')) { const file = safeJoin(path.join(cfg.dataDir, 'artifacts'), decodeURIComponent(p.slice(7))); return file ? serveFile(res, file, { download: q.dl === '1' }) : text(res, 403, 'Forbidden'); }
       // ── API ──

@@ -74,6 +74,57 @@ footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padd
   <nav class="toc" id="toc"><b>目录</b></nav>
 
   <main>
+    <section id="start">
+      <h2><span class="n">★</span>👋 第一次接触？先看这里（学习顺序）</h2>
+      <p>这套系统由 <b>5 个部分</b>组成，别被 127 个工具吓到——你只要记 6 个。</p>
+      <div class="grid2">
+        <div class="card"><b>① MCP 服务（127 工具）</b><p>AI 的「手」。你只需记：env_doctor / auto_design / next_step / design_review / pcb_layout_preview / vscode_open</p></div>
+        <div class="card"><b>② 三种传输</b><p><code>cli</code> 真实 EDA（推荐）· <code>bridge</code> 旧版 EDA · <code>sim</code> 模拟器（零风险学习）</p></div>
+        <div class="card"><b>③ 立创EDA专业版</b><p>最终图纸在这里，AI 改完你还能手动改</p></div>
+        <div class="card"><b>④ Web 四页面</b><p>控制台 <code>/</code> · 手机 <code>/m/</code> · 本页 <code>/guide</code> · 网站 <code>/site/</code></p></div>
+        <div class="card"><b>⑤ VSCode 固件工作区</b><p><code>lceda-pro_ai_boards</code> Profile，PlatformIO 已配好，写固件用</p></div>
+      </div>
+
+      <h3>🟢 阶段 0 · 搞清楚这是什么（10 分钟）</h3>
+      <p>读：<a href="#" onclick="openDoc('00-开始在这里.md');return false;">docs/00-开始在这里.md</a> + <a href="/docs/README" target="_blank">README</a> 的「它能做什么」</p>
+
+      <h3>🟡 阶段 1 · 把它跑起来（30 分钟）</h3>
+      <pre><code>cd /d D:Embedded_learnAI_autoEDA-lceda
+npm install
+npx lceda-mcp doctor
+npx lceda-mcp demo --keep --open</code><button class="copy">复制</button></pre>
+      <p><b>验收</b>：doctor 里「客户端版本」✓；demo 最后打印「健康分 90（S 级）」；浏览器自动打开控制台。</p>
+
+      <h3>🟠 阶段 2 · 做出你的第一块板（1 小时）</h3>
+      <ol>
+        <li>复制 <code>examples/esp32c3-mini.json</code> → 改名 <code>my-board.json</code></li>
+        <li>改 <code>name</code> / <code>title</code> / <code>board</code> 三个字段</li>
+        <li>在 ZCode 里说：<b>「用 auto_design 跑 examples/my-board.json」</b></li>
+        <li>看控制台的 18 个步骤依次亮起，右侧出现效果图和 GIF</li>
+      </ol>
+      <p><b>验收</b>：18 步里 ≥16 步 ✓；能看到布局效果图和固件动画。</p>
+
+      <h3>🔵 阶段 3 · 写第一个固件（1 小时）</h3>
+      <p>控制台点「🛠 打开 VSCode 写固件」→ 确认 Profile → <code>src/main.cpp</code> → <code>Ctrl+Shift+B</code> → <code>PIO: Upload</code> → 回到 AI 跑 <code>firmware_effects_render</code>。</p>
+
+      <h3>🟣 阶段 4 · 玩转智能与协作（1 小时）</h3>
+      <p>配 AI（<code>npx lceda-mcp setup --ai --provider zhipu --key ...</code>）→ 手机扫码 <code>/m/</code> → 手机点「批准」看 AI 继续执行。</p>
+
+      <h3>📋 按角色选路径</h3>
+      <table>
+        <tr><th>你是</th><th>路径</th></tr>
+        <tr><td>👤 只想做板子</td><td>00 → 08 §1~3（跑起来）→ 08 §4（做第一块板）→ 卡住查 09</td></tr>
+        <tr><td>👨‍🏫 要教别人/团队部署</td><td>00 → 02（完整搭建）→ 08（学生教材）→ 04（备课）→ 06（限制说明）</td></tr>
+        <tr><td>🔧 要改代码</td><td>00 → 01（架构）→ 03（工具）→ 05（坑）→ 06（真机差异）→ 源码</td></tr>
+      </table>
+
+      <div class="btns">
+        <a class="btn" href="#" onclick="openDoc('08-保姆级操作手册.md');return false;">👶 直接看保姆级手册</a>
+        <a class="btn ghost" href="#" onclick="openDoc('09-常见问题排查.md');return false;">🔧 遇到报错？查这里</a>
+        <a class="btn ghost" href="#docs">📚 全部文档</a>
+      </div>
+    </section>
+
     <section id="s0">
       <h2><span class="n">0</span>这是什么</h2>
       <p><b>电小樱（SakuraEDA MCP）</b> 把「立创EDA专业版」变成可由 AI 直接编程的硬件工厂。你只需描述需求（或给一份规格 JSON），它就能完成：<b>选型 → 原理图 → PCB 布局 → 预期效果图 → 布线 → DRC → 投产检查 → 导出 gerber/BOM</b>，并把每一步的图与报告同步到本控制台、手机和你的个人网站。</p>
@@ -92,23 +143,9 @@ footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padd
       <div class="ok" id="envLine"><span>⚡</span><div>正在读取环境状态…</div></div>
     </section>
 
-    <section id="docs">
-      <h2><span class="n">D</span>📚 完整文档库（离线 Markdown）</h2>
-      <p>本页是「快速上手」；下面这些是**逐条保姆级**的完整文档，放在项目 <code>docs/</code> 目录里，也可以直接用编辑器打开。</p>
-      <table>
-        <tr><th>文档</th><th>适合谁</th><th>讲什么</th></tr>
-        <tr><td><b>08 · 保姆级操作手册</b><br><code>docs/08-保姆级操作手册.md</code></td><td>👶 完全新手</td><td>从「怎么打开终端」开始；4 个窗口是什么；12 步做第一块板；VSCode 全流程；10 个 FAQ；名词表</td></tr>
-        <tr><td><b>09 · 常见问题排查</b><br><code>docs/09-常见问题排查.md</code></td><td>🔧 遇到报错的人</td><td>30 个真实报错，逐条「报错原文 → 原因 → 修法 → 验证」；覆盖安装/连接/MCP/手机/设计/固件</td></tr>
-        <tr><td><b>02 · 搭建教程</b><br><code>docs/02-搭建教程.md</code></td><td>🛠 要自己搭一套</td><td>10+1 步从零搭建；每步有验证方法和常见失败；含 VSCode Profile 配置</td></tr>
-        <tr><td><b>07 · VSCode 固件工作区</b><br><code>docs/07-VSCode固件工作区.md</code></td><td>💻 写固件的人</td><td>PlatformIO/C++/串口/调试配置；三种打开方式；编译烧录；联动固件动画</td></tr>
-        <tr><td><b>03 · 工具手册</b><br><code>docs/03-工具手册.md</code></td><td>🔍 查工具参数</td><td>127 个工具全部列出（自动生成，与代码同步）</td></tr>
-        <tr><td><b>01 · 架构设计</b><br><code>docs/01-架构设计.md</code></td><td>🧠 想理解原理</td><td>分层架构、三种传输、布局算法、GIF 编码器</td></tr>
-        <tr><td><b>04 · 教学指南</b><br><code>docs/04-教学指南.md</code></td><td>👨‍🏫 老师</td><td>4 节课教案、时间分配、作业评分表、翻车预案</td></tr>
-        <tr><td><b>05 · 踩坑日志</b><br><code>docs/05-踩坑日志.md</code></td><td>🐛 维护者</td><td>70+ 个开发过程真实踩的坑与修法</td></tr>
-        <tr><td><b>06 · 真实 EDA 实测</b><br><code>docs/06-真实EDA实测.md</code></td><td>🔬 求真的人</td><td>V4.1.140 真机验证报告；16 个真实环境问题；已知限制</td></tr>
-      </table>
-      <div class="tip"><span>💡</span><div>在项目根目录运行 <code>explorer docs</code> 直接打开文件夹；或用 VSCode 打开 <code>D:Embedded_learnAI_autoEDA-lceda</code> 后看左侧 <code>docs/</code>。</div></div>
-    </section>
+    
+
+    
 
     <section id="s1">
       <h2><span class="n">1</span>三步上手</h2>
@@ -209,7 +246,7 @@ publish_report(kind="full")   # 报告发到网站</code><button class="copy">�
         <tr><td><code>firmware_effects_render</code></td><td>固件效果动画</td></tr>
         <tr><td><code>vscode_open</code></td><td>打开固件工作区写程序</td></tr>
       </table>
-      <p class="tip" style="display:block"><b>完整 127 个工具</b>：终端跑 <code>npx lceda-mcp tools</code>，或看 <code>docs/03-工具手册.md</code>。</p>
+      <p class="tip" style="display:block"><b>完整 127 个工具</b>：终端跑 <code>npx lceda-mcp tools</code>，或看 <code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code>。</p>
     </section>
 
     <section id="s5">
@@ -259,6 +296,23 @@ firmware_effects_render(publish=true)</code><button class="copy">复制</button>
         <li>模拟器模式完全隔离，适合教学演示。</li>
         <li><b>投产前必须人工确认</b> DRC 工艺类规则（铜厚/间距）与 BOM 替代料。</li>
       </ul>
+    </section>
+    <section id="docs">
+      <h2><span class="n">D</span>📚 完整文档库（离线 Markdown）</h2>
+      <p>本页是「快速上手」；下面这些是**逐条保姆级**的完整文档，放在项目 <code>docs/</code> 目录里，也可以直接用编辑器打开。</p>
+      <table>
+        <tr><th>文档</th><th>适合谁</th><th>讲什么</th></tr>
+        <tr><td><b>08 · 保姆级操作手册</b><br><code><a href="#" onclick="openDoc('08-保姆级操作手册.md');return false;">docs/08-保姆级操作手册.md</a></code></td><td>👶 完全新手</td><td>从「怎么打开终端」开始；4 个窗口是什么；12 步做第一块板；VSCode 全流程；10 个 FAQ；名词表</td></tr>
+        <tr><td><b>09 · 常见问题排查</b><br><code><a href="#" onclick="openDoc('09-常见问题排查.md');return false;">docs/09-常见问题排查.md</a></code></td><td>🔧 遇到报错的人</td><td>30 个真实报错，逐条「报错原文 → 原因 → 修法 → 验证」；覆盖安装/连接/MCP/手机/设计/固件</td></tr>
+        <tr><td><b>02 · 搭建教程</b><br><code><a href="#" onclick="openDoc('02-搭建教程.md');return false;">docs/02-搭建教程.md</a></code></td><td>🛠 要自己搭一套</td><td>10+1 步从零搭建；每步有验证方法和常见失败；含 VSCode Profile 配置</td></tr>
+        <tr><td><b>07 · VSCode 固件工作区</b><br><code><a href="#" onclick="openDoc('07-VSCode固件工作区.md');return false;">docs/07-VSCode固件工作区.md</a></code></td><td>💻 写固件的人</td><td>PlatformIO/C++/串口/调试配置；三种打开方式；编译烧录；联动固件动画</td></tr>
+        <tr><td><b>03 · 工具手册</b><br><code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code></td><td>🔍 查工具参数</td><td>127 个工具全部列出（自动生成，与代码同步）</td></tr>
+        <tr><td><b>01 · 架构设计</b><br><code><a href="#" onclick="openDoc('01-架构设计.md');return false;">docs/01-架构设计.md</a></code></td><td>🧠 想理解原理</td><td>分层架构、三种传输、布局算法、GIF 编码器</td></tr>
+        <tr><td><b>04 · 教学指南</b><br><code><a href="#" onclick="openDoc('04-教学指南.md');return false;">docs/04-教学指南.md</a></code></td><td>👨‍🏫 老师</td><td>4 节课教案、时间分配、作业评分表、翻车预案</td></tr>
+        <tr><td><b>05 · 踩坑日志</b><br><code><a href="#" onclick="openDoc('05-踩坑日志.md');return false;">docs/05-踩坑日志.md</a></code></td><td>🐛 维护者</td><td>70+ 个开发过程真实踩的坑与修法</td></tr>
+        <tr><td><b>06 · 真实 EDA 实测</b><br><code><a href="#" onclick="openDoc('06-真实EDA实测.md');return false;">docs/06-真实EDA实测.md</a></code></td><td>🔬 求真的人</td><td>V4.1.140 真机验证报告；16 个真实环境问题；已知限制</td></tr>
+      </table>
+      <div class="tip"><span>💡</span><div>在项目根目录运行 <code>explorer docs</code> 直接打开文件夹；或用 VSCode 打开 <code>D:Embedded_learnAI_autoEDA-lceda</code> 后看左侧 <code>docs/</code>。</div></div>
     </section>
   </main>
 
@@ -313,6 +367,66 @@ async function checkEnv() {
     $('ver').textContent = 'v' + (s.version || '1.0.0') + ' · ' + new Date(s.now || Date.now()).toLocaleString('zh-CN');
   } catch (e) { $('envLine').innerHTML = `<span>⚠️</span><div>读取环境失败：${e.message}</div>`; }
 }
+// ── 文档阅读器：点文档名 → fetch markdown → 简单渲染到弹层 ──
+function mdToHtml(md) {
+  var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+  var lines = md.split(/\r?\n/); var out = []; var inCode = false, codeBuf = [], tableBuf = [];
+  var flushTable = function () {
+    if (!tableBuf.length) return;
+    var rows = tableBuf.map(function (r) { return r.split('|').slice(1, -1).map(function (c) { return c.trim(); }); });
+    var head = rows.shift();
+    out.push('<table><thead><tr>' + head.map(function (h) { return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.filter(function (r) { return !r.every(function (c) { return /^:?-+$/.test(c); }); })
+          .map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '</tr>'; }).join('') +
+      '</tbody></table>');
+    tableBuf = [];
+  };
+  var inline = function (t) {
+    return t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+  };
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i];
+    if (/^```/.test(line)) { if (inCode) { out.push('<pre><code>' + esc(codeBuf.join('\n')) + '</code></pre>'); codeBuf = []; inCode = false; } else { flushTable(); inCode = true; } continue; }
+    if (inCode) { codeBuf.push(line); continue; }
+    if (/^\|.*\|$/.test(line)) { tableBuf.push(line); continue; }
+    if (tableBuf.length) flushTable();
+    if (/^### /.test(line)) out.push('<h3>' + esc(line.slice(4)) + '</h3>');
+    else if (/^## /.test(line)) out.push('<h2>' + esc(line.slice(3)) + '</h2>');
+    else if (/^# /.test(line)) out.push('<h1>' + esc(line.slice(2)) + '</h1>');
+    else if (/^> /.test(line)) out.push('<blockquote>' + inline(esc(line.slice(2))) + '</blockquote>');
+    else if (/^[-*] /.test(line)) out.push('<li>' + inline(esc(line.slice(2))) + '</li>');
+    else if (/^\d+\. /.test(line)) out.push('<li>' + inline(esc(line.replace(/^\d+\. /, ''))) + '</li>');
+    else if (line.trim() === '') out.push('');
+    else out.push('<p>' + inline(esc(line)) + '</p>');
+  }
+  flushTable();
+  return out.join('\n');
+}
+async function openDoc(name) {
+  try {
+    var r = await fetch('/docs/' + encodeURIComponent(name));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var md = await r.text();
+    var layer = document.getElementById('docLayer');
+    if (!layer) {
+      layer = document.createElement('div'); layer.id = 'docLayer';
+      layer.style.cssText = 'position:fixed;inset:0;background:rgba(8,4,16,.94);z-index:99;overflow:auto;padding:26px 18px';
+      var inner = document.createElement('div'); inner.id = 'docInner';
+      inner.style.cssText = 'max-width:920px;margin:0 auto;background:#1a1226;border:1px solid rgba(255,143,184,.22);border-radius:16px;padding:24px 34px;line-height:1.85;color:#e8e0f5';
+      layer.appendChild(inner);
+      layer.addEventListener('click', function (e) { if (e.target === layer) layer.remove(); });
+      document.body.appendChild(layer);
+    }
+    document.getElementById('docInner').innerHTML =
+      '<div style="text-align:right;margin-bottom:14px"><button class="btn ghost" onclick="document.getElementById(\'docLayer\').remove()">关闭 ✕</button></div>' +
+      '<style>#docInner h1,#docInner h2,#docInner h3{color:#ff9fc4}#docInner code{background:rgba(0,0,0,.4);padding:1px 5px;border-radius:5px;color:#ffd7e8}#docInner pre{background:rgba(0,0,0,.45);padding:12px 14px;border-radius:10px;overflow:auto}#docInner table{border-collapse:collapse;width:100%;margin:10px 0}#docInner th,#docInner td{border:1px solid rgba(255,143,184,.2);padding:6px 9px;font-size:13px}#docInner blockquote{border-left:3px solid #ff5c9a;margin:8px 0;padding:4px 12px;color:#c9bcd8}</style>' +
+      mdToHtml(md);
+    layer.scrollTop = 0;
+  } catch (e) { alert('读取文档失败：' + e.message); }
+}
+
 checkEnv();
 </script>
 </body>
