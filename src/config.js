@@ -28,7 +28,7 @@ const DEFAULTS = () => ({
   parts: { cacheTtlHours: 24, preferBasic: true, maxCandidates: 40 },
   safety: { snapshotBeforeWrite: true, requireApprovalForPlace: false },
   // VSCode 固件工作区（lceda-pro_ai_boards）
-  vscode: { command: null, workspace: null, openMode: 'reuse' },
+  vscode: { command: null, workspace: null, openMode: 'reuse', profile: 'lceda-pro_ai_boards', exe: null },
   locale: 'zh-CN',
   logLevel: 'info',
 });
@@ -86,6 +86,7 @@ export function loadConfig(overrides = {}, cwd = process.cwd()) {
   if (e.LCEDA_MCP_AI_BASE_URL) cfg.ai.baseUrl = e.LCEDA_MCP_AI_BASE_URL;
   if (e.LCEDA_MCP_SITE_DIR) cfg.site.dir = e.LCEDA_MCP_SITE_DIR;
   if (e.LCEDA_MCP_VSCODE) cfg.vscode.command = e.LCEDA_MCP_VSCODE;
+  if (e.LCEDA_MCP_VSCODE_PROFILE) cfg.vscode.profile = e.LCEDA_MCP_VSCODE_PROFILE;
   if (e.LCEDA_MCP_VSCODE_WORKSPACE) cfg.vscode.workspace = e.LCEDA_MCP_VSCODE_WORKSPACE;
   cfg = deepMerge(cfg, overrides);
 

@@ -8,6 +8,9 @@ import { spawn, spawnSync, execFileSync } from 'node:child_process';
 import { tool } from './registry.js';
 
 const WIN_ROOTS = [
+  // portable 版优先（用户实际在用，配置/Profile 都在 data/user-data 下）
+  'D:/VSCode-win32-x64-1.102.3',
+  'D:/VS Code',
   'D:/visual stdio code/Microsoft VS Code',
   'C:/Program Files/Microsoft VS Code',
   'C:/Program Files (x86)/Microsoft VS Code',
@@ -24,16 +27,22 @@ export function findVscode(cfg = {}) {
     if (!fs.existsSync(exe)) continue;
     let cli = null;
     try {
-      const entries = fs.readdirSync(path.join(root, process.platform === 'win32' ? '' : 'Contents/Resources/app'), { withFileTypes: true });
-      for (const e of entries) {
-        if (!e.isDirectory()) continue;
-        const c1 = path.join(root, e.name, 'resources', 'app', 'out', 'cli.js');
-        const c2 = path.join(root, 'Contents', 'Resources', 'app', 'out', 'cli.js');
-        if (fs.existsSync(c1)) { cli = c1; break; }
-        if (fs.existsSync(c2)) { cli = c2; break; }
+      // ① portable 版：resources/app/out/cli.js 直接在根目录
+      const c0 = path.join(root, 'resources', 'app', 'out', 'cli.js');
+      if (fs.existsSync(c0)) cli = c0;
+      // ② 安装版：resources/app/out/cli.js（同上）或按版本号子目录
+      if (!cli) {
+        const entries = fs.readdirSync(path.join(root, process.platform === 'win32' ? '' : 'Contents/Resources/app'), { withFileTypes: true });
+        for (const e of entries) {
+          if (!e.isDirectory()) continue;
+          const c1 = path.join(root, e.name, 'resources', 'app', 'out', 'cli.js');
+          const c2 = path.join(root, 'Contents', 'Resources', 'app', 'out', 'cli.js');
+          if (fs.existsSync(c1)) { cli = c1; break; }
+          if (fs.existsSync(c2)) { cli = c2; break; }
+        }
       }
     } catch { /* ignore */ }
-    return { exe, cli, bin: path.join(root, 'bin', process.platform === 'win32' ? 'code.cmd' : 'code'), root };
+    return { exe, cli, bin: path.join(root, 'bin', process.platform === 'win32' ? 'code.cmd' : 'code'), root, portable: fs.existsSync(path.join(root, 'data', 'user-data')) };
   }
   // 兜底：which code（可能是包装脚本）
   try { const out = execFileSync(process.platform === 'win32' ? 'where' : 'which', ['code'], { encoding: 'utf8', timeout: 4000 }); const first = String(out).split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0]; if (first) return { exe: first, cli: null, bin: first, root: path.dirname(first) }; } catch { /* ignore */ }
@@ -54,8 +63,10 @@ function runCodeCli(v, args, timeout = 20000) {
 }
 
 /** 打开（文件夹或文件）——直接拉起 Code.exe，参数数组不经过 shell */
-function launchVscode(v, targets, { newWindow = false } = {}) {
-  const args = [...(newWindow ? ['--new-window'] : ['--reuse-window']), ...targets];
+function launchVscode(v, targets, { newWindow = false, profile = null } = {}) {
+  // 带 --profile 时 VSCode 会用该 Profile 的设置/扩展/主题启动
+  // 带 --profile 时必须用 --new-window：否则会被已运行的默认 Profile 窗口接管（找不到目标 Profile）
+  const args = [...(profile ? ['--profile', profile, '--new-window'] : [newWindow ? '--new-window' : '--reuse-window']), ...targets];
   const env = { ...process.env }; delete env.ELECTRON_RUN_AS_NODE; delete env.VSCODE_DEV; // 不能把 ELECTRON_RUN_AS_NODE 传给 GUI，否则 Code.exe 会当 Node 跑
   const child = spawn(v.exe, args, { detached: true, stdio: 'ignore', windowsHide: false, env });
   child.unref();
@@ -79,6 +90,7 @@ tool('vscode_open', {
     new_file: z.string().optional().describe('新建并打开一个文件（相对工作区路径，如 src/board.h）'),
     reuse: z.boolean().optional().describe('复用已有窗口（默认 true；false 则新窗口）'),
     line: z.number().optional().describe('跳转到行号（1 起）'),
+    profile: z.union([z.string(), z.boolean()]).optional().describe('VSCode 配置文件(Profile)名，默认 lceda-pro_ai_boards；false 表示不指定 Profile'),
   },
   async run(ctx, a) {
     const v = findVscode(ctx.cfg);
@@ -99,9 +111,9 @@ tool('vscode_open', {
     }
     // 始终先打开工作区文件夹，再用 -g 跳到文件（否则标题只有文件名，找不到工作区）
     const targets = target === dir ? [dir] : [dir, '--goto', target];
-    const pid = launchVscode(v, targets, { newWindow: a.reuse === false });
+    const pid = launchVscode(v, targets, { newWindow: a.reuse === false, profile: a.profile === false ? null : (a.profile || ctx.cfg?.vscode?.profile || 'lceda-pro_ai_boards') });
     ctx.hub.log('vscode', `🛠 打开 VSCode 固件工作区${a.file || a.new_file ? '：' + (a.file || a.new_file) : ''}`, { dir });
-    return { ok: true, workspace: dir, opened, exe: v.exe, pid, message: `已启动 VSCode：${path.basename(dir)}${a.file || a.new_file ? ' → ' + (a.file || a.new_file) : ''}`, tip: '首次打开会提示安装推荐插件；改 platformio.ini 的 board 后 Ctrl+Shift+B 编译，任务 PIO: Upload 烧录' };
+    return { ok: true, workspace: dir, opened, exe: v.exe, pid, profile: a.profile === false ? null : (a.profile || ctx.cfg?.vscode?.profile || 'lceda-pro_ai_boards'), message: `已启动 VSCode：${path.basename(dir)}${a.file || a.new_file ? ' → ' + (a.file || a.new_file) : ''}`, tip: '首次打开会提示安装推荐插件；改 platformio.ini 的 board 后 Ctrl+Shift+B 编译，任务 PIO: Upload 烧录' };
   },
 });
 
@@ -116,12 +128,23 @@ tool('vscode_status', {
     const files = ['.vscode/settings.json', '.vscode/tasks.json', '.vscode/launch.json', '.vscode/extensions.json', 'platformio.ini'];
     const present = dir ? files.filter((f) => fs.existsSync(path.join(dir, f))) : [];
     checks.push({ name: '配置文件', ok: dir ? present.length === files.length : false, detail: dir ? `${present.length}/${files.length}` : '-', files: present });
+    // VSCode Profile 检查
+    const profName = ctx.cfg?.vscode?.profile || 'lceda-pro_ai_boards';
+    let profOk = false, profLoc = null;
+    try {
+      const ud = v?.portable ? path.join(v.root, 'data', 'user-data', 'User') : path.join(process.env.APPDATA || '', 'Code', 'User');
+      const st = JSON.parse(fs.readFileSync(path.join(ud, 'globalStorage', 'storage.json'), 'utf8'));
+      if (process.env.SK_DEBUG_VSCODE) console.error('[vscode] storage:', path.join(ud, 'globalStorage', 'storage.json'), 'profiles:', (st.userDataProfiles || []).map(p => p.name));
+      const pr = (st.userDataProfiles || []).find((p) => p.name === profName);
+      if (pr) { profOk = true; profLoc = pr.location; }
+    } catch { /* ignore */ }
+    checks.push({ name: 'VSCode Profile', ok: profOk, detail: profOk ? `${profName}（${profLoc}）` : `未找到「${profName}」——运行 code --profile ${profName} --new-window 创建` });
     let pio = null;
     try { pio = execFileSync(path.join(process.env.USERPROFILE || '', '.platformio', 'penv', 'Scripts', 'pio.exe'), ['--version'], { encoding: 'utf8', timeout: 8000 }).trim(); } catch { try { pio = execFileSync('pio', ['--version'], { encoding: 'utf8', timeout: 8000 }).trim(); } catch { pio = null; } }
     checks.push({ name: 'PlatformIO Core', ok: !!pio, detail: pio || '未安装（VSCode 装 platformio.platformio-ide 会自动装）' });
     let exts = null;
     if (a.check_extensions !== false && v) { const r = runCodeCli(v, ['--list-extensions'], 25000); exts = r.out.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); if (!exts.length) exts = null; }
-    const want = ['platformio.platformio-ide', 'ms-vscode.cpptools', 'ms-vscode.vscode-serial-monitor', 'ms-vscode.hexeditor', 'marus25.cortex-debug'];
+    const want = ['platformio.platformio-ide', 'ms-vscode.cpptools', 'ms-vscode.hexeditor', 'marus25.cortex-debug'];
     const missing = exts ? want.filter((w) => !exts.some((e) => e.toLowerCase() === w)) : null;
     if (exts) checks.push({ name: '关键插件', ok: missing.length === 0, detail: missing.length ? '缺 ' + missing.join(', ') : `齐全（共 ${exts.length} 个）` });
     const open = dir ? windowOpen(dir) : null;

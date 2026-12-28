@@ -157,3 +157,59 @@ PlatformIO 装好后在 `~/.platformio/penv/Scripts/pio.exe`。VSCode 的 Platfo
 | `vscode_status` | 5/5 检查通过 |
 | `vscode_open` | 成功拉起窗口，标题 `main.cpp - lceda-pro_ai_boards - Visual Studio Code` |
 | Web 入口 | 控制台 / 手机端 / 指南页三处按钮均可点，`POST /api/open-vscode` 返回 `ok:true` |
+
+---
+
+## 9. 补充：VSCode「配置文件（Profile）」版（2026-12-28 晚）
+
+> 用户反馈「没看到配置文件」——原来指的是 VSCode 的 **Profile（配置文件）**，不是工作区文件夹。已补上。
+
+### 9.1 你的 VSCode 是 portable 版
+
+| 项 | 值 |
+|---|---|
+| 安装 | `D:\VSCode-win32-x64-1.102.3`（**portable**，配置在 `data\user-data`，不是 `%APPDATA%`） |
+| 已有 Profile | `STM32` / `GD32` / `ESP32` |
+| 新增 Profile | **`lceda-pro_ai_boards`**（`-30f15a2e`） |
+
+### 9.2 这个 Profile 里配了什么
+
+| 项 | 内容 |
+|---|---|
+| settings.json | 28 项：C17/C++17、gcc-arm、PlatformIO、串口 1200、`.hex/.bin/.elf/.ld` 关联、Task Buttons 4 个 |
+| 扩展 | 11 个：**PlatformIO IDE 3.3.4**（新装）、C/C++、Cortex-Debug、Hex Editor、Serial Monitor（eclipse-cdt）、CMake、ESP-IDF、STM32Cube、EIDE 等 |
+| 工作区关联 | `lceda-pro_ai_boards` 文件夹 → 该 Profile（打开即用这套配置） |
+
+### 9.3 怎么确认你能看到它
+
+1. 打开 VSCode（portable 版）
+2. 左下角齿轮 → **配置文件** → 应看到 `STM32`、`GD32`、`ESP32`、**`lceda-pro_ai_boards`**
+3. 或点左下角头像/齿轮 → 「配置文件」子菜单
+
+> 注意：如果你打开的是 `D:\visual stdio code` 那个**安装版** VSCode，它的 Profile 列表里也有一个同名项（我之前误建的）。**以 portable 版（`D:\VSCode-win32-x64-1.102.3`）里的那个为准。**
+
+### 9.4 工具侧如何带 Profile 启动
+
+`vscode_open` 现在默认：
+```
+Code.exe --profile lceda-pro_ai_boards --new-window <工作区>
+```
+- 必须 `--new-window`：否则会被已运行的默认 Profile 窗口接管，目标 Profile 不生效
+- 可用 `vscode_open(profile=false)` 关闭；或 `vscode_open(profile="ESP32")` 换别的 Profile
+- 配置 `~/.lceda-mcp/config.json`：
+```json
+{ "vscode": { "command": "D:/VSCode-win32-x64-1.102.3/bin/code.cmd", "profile": "lceda-pro_ai_boards", "workspace": "D:/Embedded_learn/AI_auto/EDA-lceda/lceda-pro_ai_boards" } }
+```
+
+### 9.5 实测
+
+| 检查 | 结果 |
+|---|---|
+| `vscode_status` | **6/6 通过**（VSCode / 工作区 / 配置文件 5/5 / Profile / PIO 6.1.18 / 关键插件 58 个） |
+| 窗口标题 | `platformio.ini - lceda-pro_ai_boards - lceda-pro_ai_boards - Visual Studio Code`（第二段即 Profile） |
+| `vscode_open` 返回 | `{ ok: true, profile: "lceda-pro_ai_boards" }` |
+
+### 9.6 portable VSCode 踩的两个坑
+
+1. **`--install-extension` 静默失败**（GUI 实例占用时）。解决：从 Marketplace 下 VSIX → 解压到 `data/extensions/` → 手动登记 `extensions.json`（`tools/install-vsix.mjs` + `tools/install-vsix-into-profile.mjs`）。
+2. **PowerShell `Expand-Archive` 不认 `.vsix`**（只认 `.zip`）。解决：先复制成 `.zip` 再解压。

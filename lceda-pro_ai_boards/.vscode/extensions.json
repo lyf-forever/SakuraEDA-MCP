@@ -1,19 +1,23 @@
 {
-  "recommendations": [
-    "platformio.platformio-ide",
-    "ms-vscode.cpptools",
-    "ms-vscode.cpptools-extension-pack",
-    "ms-vscode.vscode-serial-monitor",
-    "ms-vscode.hexeditor",
-    "keroc.hex-fmt",
-    "marus25.cortex-debug",
-    "dan-c-underwood.arm",
-    "zixuanwang.linkerscript",
-    "llvm-vs-code-extensions.vscode-clangd",
-    "twxs.cmake",
-    "ms-vscode.cmake-tools",
-    "spencerwmiles.vscode-task-buttons",
-    "ms-ceintl.vscode-language-pack-zh-hans"
-  ],
-  "unwantedRecommendations": []
+    // See http://go.microsoft.com/fwlink/?LinkId=827846
+    // for the documentation about the extensions.json format
+    "recommendations": [
+        "dan-c-underwood.arm",
+        "keroc.hex-fmt",
+        "llvm-vs-code-extensions.vscode-clangd",
+        "marus25.cortex-debug",
+        "ms-ceintl.vscode-language-pack-zh-hans",
+        "ms-vscode.cmake-tools",
+        "ms-vscode.cpptools",
+        "ms-vscode.cpptools-extension-pack",
+        "ms-vscode.hexeditor",
+        "ms-vscode.vscode-serial-monitor",
+        "platformio.platformio-ide",
+        "spencerwmiles.vscode-task-buttons",
+        "twxs.cmake",
+        "zixuanwang.linkerscript"
+    ],
+    "unwantedRecommendations": [
+        "ms-vscode.cpptools-extension-pack"
+    ]
 }
