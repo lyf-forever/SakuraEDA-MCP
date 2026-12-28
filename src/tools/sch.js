@@ -10,7 +10,7 @@ import { publish } from '../core/publish.js';
 import { parseCsv, bomFromRows } from '../core/bom-csv.js';
 import path from 'node:path';
 
-const STUB = 40; // 引脚引出线长度（10mil 单位）= 10mm
+const STUB = 40; // 引脚引出线长度（10mil 单位）= 10mm（p.x/p.y 是 10mil）
 const parseCsvBom = (text) => { try { return bomFromRows(parseCsv(text)); } catch { return null; } };
 const mmOpt = z.number().optional().describe('毫米');
 const pinRef = z.object({ designator: z.string().describe('位号'), pin: z.string().describe('引脚号或引脚名（如 "1" / "VIN" / "PA5"）') });
@@ -22,7 +22,17 @@ async function comps(ctx, { designators, withPins = true, page, board } = {}) {
 // 真实 EDA 的器件 type 是 'part'，图页边框是 'sheet'；电源/地标识才是 netflag*。不能把「非 component」都当 flag。
 const isFlag = (c) => ['netflag', 'netport', 'netlabel', 'sheet', 'sheet-symbol', 'titleblock'].includes(String(c.type || '').toLowerCase()) || /^netflag/i.test(String(c.type || ''));
 const prefixOf = (d) => String(d || '').match(/^[A-Za-z]+/)?.[0] || '';
-const dirOf = (c, p) => { const dx = p.x - c.x, dy = p.y - c.y; return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1]; };
+/**
+ * 引脚引出方向。
+ * 规则：**左右优先**（绝大多数器件符号是左右两列引脚），只有明显在上下边（|dy| > |dx| 且超出本体半宽）才走上下。
+ * 这样 U1（ESP32 模组，18×20mm）的最上/最下的脚仍然从左右引出，不会伸到器件正上方压到别的引脚。
+ */
+const dirOf = (c, p) => {
+  const dx = p.x - c.x, dy = p.y - c.y;
+  const hw = ((c.wMm || 8) / 2) * 3.937;
+  if (Math.abs(dx) >= hw * 0.55) return [Math.sign(dx) || 1, 0]; // 引脚已在本体半宽之外 → 左右
+  return Math.abs(dx) >= Math.abs(dy) ? [Math.sign(dx) || 1, 0] : [0, Math.sign(dy) || 1];
+};
 
 /** 正交布线：pA→(引出)→…→(引出)→pB */
 function routePins(a, pa, b, pb) {
@@ -38,13 +48,34 @@ function routePins(a, pa, b, pb) {
   return pts.flat().map((v) => Math.round(v * 100) / 100);
 }
 
+/**
+ * 给引脚拉一条引出线并放网络标签/电源标识。
+ * 关键：真实符号引脚很密（USB-C 16 脚跨 22mm），固定 10mm 引出线会互相压线导致并网。
+ * 策略：按「引脚在器件本体上的相对位置」决定引出长度——越靠中间的引脚越长，
+ *      这样同一侧多个引脚引出的标签天然错开（无状态、跨网络也不会撞）。
+ */
+/**
+ * 给引脚拉引出线并放网络标签/电源标识。
+ * 设计要点（踩过坑）：
+ *  1) p.x/p.y 单位是 10mil，不是 mil —— 长度超过 40 就会跨到隔壁器件；
+ *  2) 同一侧多个引脚如果引出一样长、且本身 y 就接近，标签会落在一起被并成同一网络；
+ *  3) 所以：引出线保持短（10mil×8=8mm），但**标签在终点处按索引沿 y 再错开 2 个单位**（0.2mm），
+ *     仅用于避免坐标完全相等（真实 EDA 里标签不会互相影响，模拟器需要这个微偏移）。
+ */
 async function stubAndLabel(ctx, c, p, net, kind) {
-  const [dx, dy] = dirOf(c, p); const end = { x: p.x + dx * STUB, y: p.y + dy * STUB };
+  const [dx, dy] = dirOf(c, p);
+  const sidePins = (c.pins || []).filter((q) => { const [qx, qy] = dirOf(c, q); return qx === dx && qy === dy; });
+  sidePins.sort((a, b) => (dx !== 0 ? a.y - b.y : a.x - b.x));
+  const idx = Math.max(0, sidePins.findIndex((q) => q.number === p.number));
+  const len = 8 + idx * 2; // 10mil 单位：8 ≈ 2mm，逐脚 +0.5mm
+  const end = { x: Math.round(p.x + dx * len), y: Math.round(p.y + dy * len) };
   await ctx.transport.invoke(T.T_schWireCreate, { points: [p.x, p.y, end.x, end.y] });
-  if (kind === 'flag') await ctx.transport.invoke(T.T_schNetFlag, { items: [{ net, kind: /GND|VSS|AGND/i.test(net) ? 'Ground' : 'Power', x: end.x, y: end.y, rotation: dy < 0 || (dy === 0 && false) ? 0 : 0 }] });
+  if (kind === 'flag') await ctx.transport.invoke(T.T_schNetFlag, { items: [{ net, kind: /GND|VSS|AGND/i.test(net) ? 'Ground' : 'Power', x: end.x, y: end.y }] });
   else await ctx.transport.invoke(T.T_schNetLabel, { items: [{ net, x: end.x, y: end.y }] });
   return end;
 }
+/** 保留空实现（旧调用点兼容） */
+function resetLabelSpace() { /* 无状态实现，不需要清理 */ }
 
 function resolvePin(comp, pinSpec) {
   const pins = comp.pins || []; const s = String(pinSpec).trim(); const su = s.toUpperCase();
@@ -84,7 +115,8 @@ tool('sch_place_components', {
   schema: { items: z.array(z.object({ lcsc: zz.lcsc.optional(), name: z.string().optional(), designator: z.string().optional(), value: z.string().optional(), footprint: z.string().optional(), x_mm: mmOpt, y_mm: mmOpt, rotation: z.number().optional(), mirror: z.boolean().optional(), slot: z.number().optional().describe('网格槽位号（0 起）') })).min(1).max(25), cols: z.number().optional().describe('网格列数，默认 4'), step_mm: z.tuple([z.number(), z.number()]).optional().describe('网格步距(mm)，默认 (60,80)（按真实符号引脚跨度实测，保证相邻引线/标签不互压）'), origin_mm: z.tuple([z.number(), z.number()]).optional(), page: z.string().optional(), board: z.string().optional() },
   async run(ctx, a) {
     const items = a.items.map((it) => { const o = { ...it }; if (it.x_mm !== undefined && it.y_mm !== undefined) { o.x = mmToSch(it.x_mm); o.y = mmToSch(it.y_mm); } delete o.x_mm; delete o.y_mm; return o; });
-    const [sx, sy] = a.step_mm || [60, 80]; const [ox, oy] = a.origin_mm || [30, 40];
+    const [sx, sy] = a.step_mm || [80, 100]; const [ox, oy] = a.origin_mm || [40, 50];
+    resetLabelSpace();
     const r = await ctx.transport.invoke(T.T_schPlace, { items, cols: a.cols || 4, stepX: mmToSch(sx), stepY: mmToSch(sy), originX: mmToSch(ox), originY: mmToSch(oy), page: a.page, board: a.board });
     ctx.hub.track('componentsPlaced', r.placed); if (r.placed) ctx.hub.log('sch', `🧩 批量放置 ${r.placed}/${items.length}`, { failed: r.failed });
     return { ok: r.failed === 0, placed: r.placed, failed: r.failed, results: r.results.map((x) => ({ ...x, x_mm: x.x !== undefined ? +schToMm(x.x).toFixed(2) : undefined, y_mm: x.y !== undefined ? +schToMm(x.y).toFixed(2) : undefined })), tip: r.failed ? '失败的项看 error/candidates（可能是 C 编号在系统库不存在，用 part_search 核对）' : 'sch_annotate 可重排位号；sch_connect_net 连线' };
@@ -157,11 +189,17 @@ tool('sch_connect_net', {
     const pts = []; const unresolved = [];
     for (const pr of a.pins) { const c = byDes.get(pr.designator.toUpperCase()); const pin = c && resolvePin(c, pr.pin); if (!pin) { unresolved.push({ ...pr, actualPins: c?.pins?.map((p) => `${p.number}${p.name ? ':' + p.name : ''}`) }); continue; } pts.push({ c, pin }); }
     if (!pts.length) return { ok: false, error: '没有可用的引脚', unresolved };
+    resetLabelSpace();
     const power = isPowerNet(a.net) || /^GND|VSS|AGND/i.test(a.net); const style = a.style || 'auto';
     let wires = 0, labels = 0, flags = 0;
     // 电源/地必须用电源标识（flag）：用 label 会给每个脚拉引出线，密集时引出线互相串网（真实 EDA 实测 GND 被并进 CC2）
     if (power && style !== 'wire' && style !== 'flag') { for (const { c, pin } of pts) { await stubAndLabel(ctx, c, pin, a.net, 'flag'); flags++; } }
-    else if (style === 'wire' || (style === 'auto' && !power && pts.length === 2)) { const polys = []; for (let i = 1; i < pts.length; i++) polys.push(routePins(pts[i - 1].c, pts[i - 1].pin, pts[i].c, pts[i].pin)); const r = await ctx.transport.invoke(T.T_schWireCreate, { polylines: polys, net: a.net, page: a.page }); wires = r.created; await stubAndLabel(ctx, pts[0].c, pts[0].pin, a.net, 'label').catch(() => null); labels = 1; }
+    else if (style === 'wire' || (style === 'auto' && !power && pts.length === 2 && (() => {
+      // 只有当两个引脚足够近（< 30mm）时才用导线直连：远距离正交布线会横穿整块板，压到别的引脚 → 真短路
+      if (pts.length !== 2) return false;
+      const p1 = pts[0].pin, p2 = pts[1].pin;
+      return Math.abs(p1.x - p2.x) + Math.abs(p1.y - p2.y) < 300; // 300 × 10mil = 30mm（曼哈顿距离）
+    })())) { const polys = []; for (let i = 1; i < pts.length; i++) polys.push(routePins(pts[i - 1].c, pts[i - 1].pin, pts[i].c, pts[i].pin)); const r = await ctx.transport.invoke(T.T_schWireCreate, { polylines: polys, net: a.net, page: a.page }); wires = r.created; await stubAndLabel(ctx, pts[0].c, pts[0].pin, a.net, 'label').catch(() => null); labels = 1; }
     else { const kind = style === 'label' ? 'label' : (power || style === 'flag') ? 'flag' : 'label'; for (const { c, pin } of pts) { await stubAndLabel(ctx, c, pin, a.net, kind); if (kind === 'flag') flags++; else labels++; } }
     ctx.hub.track('wiresDrawn', wires + labels + flags); ctx.hub.log('sch', `🔗 网络 ${a.net}：${pts.length} 脚`, { style, wires, labels, flags });
     return { ok: unresolved.length === 0, net: a.net, connected: pts.length, style, wires, labels, flags, unresolved, pinMm: pts.map(({ c, pin }) => ({ designator: c.designator, pin: pin.number, name: pin.name, x_mm: +schToMm(pin.x).toFixed(2), y_mm: +schToMm(pin.y).toFixed(2) })) };
