@@ -7,7 +7,7 @@
   <img src="src/web/shared/icon.svg" width="96" alt="电小樱">
 </p>
 
-一套把「立创EDA专业版」变成 **AI 可编程硬件工厂** 的 MCP 环境：130 个工具、13 个分组，从一句需求到 gerber 全自动，中间每一步都能出图、评审、审批、发布。
+一套把「立创EDA专业版」变成 **AI 可编程硬件工厂** 的 MCP 环境：134 个工具、13 个分组，从一句需求到 gerber 全自动，中间每一步都能出图、评审、审批、发布。
 
 ---
 
@@ -22,6 +22,7 @@
 | 🖼️ **预期效果图** | 布局前先生成「预期布局效果图」PNG/SVG，**自动发布到手机端 + 个人网站**，可发起手机审批 |
 | 🛤️ **布线** | 官方极速自动布线 / 电小樱简化布线器（避障+换层+过孔）/ 覆铜 / DRC 自动修复 / 载流校核 |
 | 🩺 **设计评审** | 规则清单 + 健康评分（0~100，S/A/B/C/D）+ 投产检查（Fab Ready）+ AI 评审，报告一键发布 |
+| 🧹 **测试工程自动清理** | 自动化验收产生的 `sakura-auto-*` 等一次性工程：扫描 → 备份到回收站 → 删除 → 清理 EDA「最近打开」；`real-auto.mjs` 跑完默认自动清理，也可 `project_cleanup_restore` 恢复 |
 | 📥 **工程导入 AI 分析** | 导入 `.eprj/.eprj2`（SQLite）或 `.eprj3`（文件夹工程）→ 解析器件/网络/PCB → AI 输出**项目方案 + 工程软件端开发路线 + 开发建议**；支持多工程对比，Web `/import` 一键上传 |
 | 🎬 **固件效果预估** | 导入 ELF/HEX/BIN/UF2 → 静态分析 → 推断板载效果 → **GIF 动画 + 12 格分镜 + 自包含 HTML** |
 | 🤖 **AI 助手** | 智谱/DeepSeek/Moonshot/通义/OpenAI/Ollama/LMStudio 任意 OpenAI 兼容接口；咨询/评审/布局建议/**Agent 自主调工具** |
@@ -118,7 +119,7 @@ npx lceda-mcp register
 | **[docs/00-开始在这里.md](docs/00-开始在这里.md)** | **👋 先读这页**：系统地图（5 个部分）、10 份文档全景、按角色的学习顺序、按需求查表 |
 | [docs/01-架构设计.md](docs/01-架构设计.md) | 分层架构、三种传输、工具清单、数据流 |
 | [docs/02-搭建教程.md](docs/02-搭建教程.md) | **从零搭建（逐步）**：环境、配置、注册、验证、桥接扩展、AI、手机、网站 |
-| [docs/03-工具手册.md](docs/03-工具手册.md) | 130 个工具速查（参数/示例/返回） |
+| [docs/03-工具手册.md](docs/03-工具手册.md) | 134 个工具速查（参数/示例/返回） |
 | [docs/04-教学指南.md](docs/04-教学指南.md) | **给别人上课怎么讲**：4 节课的教案、演示脚本、练习 |
 | [docs/05-踩坑日志.md](docs/05-踩坑日志.md) | 构建过程踩的 78 个坑与修法（最真实的部分） |
 | [docs/06-真实EDA实测.md](docs/06-真实EDA实测.md) | **V4.1.140 真机实测报告**：通过项、16 个真实环境问题与修复、限制 |
@@ -148,13 +149,13 @@ lceda-mcp/
 │   │   ├── ai/              # OpenAI 兼容 provider + 顾问 + Agent
 │   │   ├── health.js review.js publish.js events.js jobs.js
 │   │   └── sim/mock-eda.js   # 内置 Mock EDA 模拟器
-│   ├── tools/                # 130 个 MCP 工具（env/calc/parts/project/project-import/sch/pcb/workflow/ai/firmware/publish/mobile/vscode）
+│   ├── tools/                # 134 个 MCP 工具（env/calc/parts/project/project-import/project-cleanup/sch/pcb/workflow/ai/firmware/publish/mobile/vscode）
 │   └── web/                  # Hub HTTP + ⚡控制台 + 📱手机端 + 个人网站生成
 ├── bin/lceda-mcp.js          # CLI：doctor/hub/demo/setup/register/tools
 ├── bridge-extension/         # 立创EDA 扩展源码（旧版 EDA 用）
 ├── site-template/            # 个人网站樱花主题
 ├── examples/                 # 示例工程 + 演示固件
-├── tests/                    # 44 个测试
+├── tests/                    # 51 个测试
 └── docs/                     # 文档体系
 ```
 

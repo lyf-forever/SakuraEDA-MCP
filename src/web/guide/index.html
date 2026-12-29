@@ -76,9 +76,9 @@ footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padd
   <main>
     <section id="start">
       <h2><span class="n">★</span>👋 第一次接触？先看这里（学习顺序）</h2>
-      <p>这套系统由 <b>5 个部分</b>组成，别被 130 个工具吓到——你只要记 6 个。</p>
+      <p>这套系统由 <b>5 个部分</b>组成，别被 134 个工具吓到——你只要记 6 个。</p>
       <div class="grid2">
-        <div class="card"><b>① MCP 服务（130 工具）</b><p>AI 的「手」。你只需记：env_doctor / auto_design / next_step / design_review / pcb_layout_preview / vscode_open</p></div>
+        <div class="card"><b>① MCP 服务（134 工具）</b><p>AI 的「手」。你只需记：env_doctor / auto_design / next_step / design_review / pcb_layout_preview / vscode_open</p></div>
         <div class="card"><b>② 三种传输</b><p><code>cli</code> 真实 EDA（推荐）· <code>bridge</code> 旧版 EDA · <code>sim</code> 模拟器（零风险学习）</p></div>
         <div class="card"><b>③ 立创EDA专业版</b><p>最终图纸在这里，AI 改完你还能手动改</p></div>
         <div class="card"><b>④ Web 五页面</b><p>控制台 <code>/</code> · 手机 <code>/m/</code> · 本页 <code>/guide</code> · 网站 <code>/site/</code> · 工程导入 <code>/import</code></p></div>
@@ -131,7 +131,7 @@ npx lceda-mcp demo --keep --open</code><button class="copy">复制</button></pre
       <h2><span class="n">0</span>这是什么</h2>
       <p><b>电小樱（SakuraEDA MCP）</b> 把「立创EDA专业版」变成可由 AI 直接编程的硬件工厂。你只需描述需求（或给一份规格 JSON），它就能完成：<b>选型 → 原理图 → PCB 布局 → 预期效果图 → 布线 → DRC → 投产检查 → 导出 gerber/BOM</b>，并把每一步的图与报告同步到本控制台、手机和你的个人网站。</p>
       <div class="grid2">
-        <div class="card"><b>⚡ 130 个 MCP 工具</b><p>13 个分组：环境 / 知识库 / 计算器 / 选型 / 工程 / 原理图 / PCB / 工作流 / AI / 固件 / 发布 / 移动端 / VSCode</p></div>
+        <div class="card"><b>⚡ 134 个 MCP 工具</b><p>13 个分组：环境 / 知识库 / 计算器 / 选型 / 工程 / 原理图 / PCB / 工作流 / AI / 固件 / 发布 / 移动端 / VSCode</p></div>
         <div class="card"><b>🧠 三种传输</b><p>官方 CLI（V4.1.70+，已实测 V4.1.140）/ 桥接扩展（旧版 2.2/3.x）/ 内置模拟器（教学零风险）</p></div>
         <div class="card"><b>🛠 VSCode 固件工作区</b><p>一键打开 <code>lceda-pro_ai_boards</code>，PlatformIO / C++ / 串口 / Cortex-Debug 全配好</p></div>
         <div class="card"><b>📱 手机 + 🌸 个人网站</b><p>手机扫码远程看进度、发指导、审批布局；网站自动归档效果图/动画/报告</p></div>
@@ -238,7 +238,7 @@ project_import_analyze(files=[".../51核心板.eprj"], focus="评估量产风险
         <tr><td><code>npx lceda-mcp register [--scope user]</code></td><td>注册到 ZCode（工作区 / 用户级）</td></tr>
         <tr><td><code>npx lceda-mcp setup --ai --lan --site-url ...</code></td><td>生成/修改配置</td></tr>
         <tr><td><code>npx lceda-mcp build-ext</code></td><td>打包桥接扩展（旧版 EDA）</td></tr>
-        <tr><td><code>npm test</code></td><td>跑 44 个测试</td></tr>
+        <tr><td><code>npm test</code></td><td>跑 51 个测试</td></tr>
       </table>
       <h3>4.2 最常用的 12 个 MCP 工具</h3>
       <table>
@@ -256,7 +256,7 @@ project_import_analyze(files=[".../51核心板.eprj"], focus="评估量产风险
         <tr><td><code>firmware_effects_render</code></td><td>固件效果动画</td></tr>
         <tr><td><code>vscode_open</code></td><td>打开固件工作区写程序</td></tr>
       </table>
-      <p class="tip" style="display:block"><b>完整 130 个工具</b>：终端跑 <code>npx lceda-mcp tools</code>，或看 <code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code>。</p>
+      <p class="tip" style="display:block"><b>完整 134 个工具</b>：终端跑 <code>npx lceda-mcp tools</code>，或看 <code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code>。</p>
     </section>
 
     <section id="s5">
@@ -316,7 +316,7 @@ firmware_effects_render(publish=true)</code><button class="copy">复制</button>
         <tr><td><b>09 · 常见问题排查</b><br><code><a href="#" onclick="openDoc('09-常见问题排查.md');return false;">docs/09-常见问题排查.md</a></code></td><td>🔧 遇到报错的人</td><td>30 个真实报错，逐条「报错原文 → 原因 → 修法 → 验证」；覆盖安装/连接/MCP/手机/设计/固件</td></tr>
         <tr><td><b>02 · 搭建教程</b><br><code><a href="#" onclick="openDoc('02-搭建教程.md');return false;">docs/02-搭建教程.md</a></code></td><td>🛠 要自己搭一套</td><td>10+1 步从零搭建；每步有验证方法和常见失败；含 VSCode Profile 配置</td></tr>
         <tr><td><b>07 · VSCode 固件工作区</b><br><code><a href="#" onclick="openDoc('07-VSCode固件工作区.md');return false;">docs/07-VSCode固件工作区.md</a></code></td><td>💻 写固件的人</td><td>PlatformIO/C++/串口/调试配置；三种打开方式；编译烧录；联动固件动画</td></tr>
-        <tr><td><b>03 · 工具手册</b><br><code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code></td><td>🔍 查工具参数</td><td>130 个工具全部列出（自动生成，与代码同步）</td></tr>
+        <tr><td><b>03 · 工具手册</b><br><code><a href="#" onclick="openDoc('03-工具手册.md');return false;">docs/03-工具手册.md</a></code></td><td>🔍 查工具参数</td><td>134 个工具全部列出（自动生成，与代码同步）</td></tr>
         <tr><td><b>01 · 架构设计</b><br><code><a href="#" onclick="openDoc('01-架构设计.md');return false;">docs/01-架构设计.md</a></code></td><td>🧠 想理解原理</td><td>分层架构、三种传输、布局算法、GIF 编码器</td></tr>
         <tr><td><b>04 · 教学指南</b><br><code><a href="#" onclick="openDoc('04-教学指南.md');return false;">docs/04-教学指南.md</a></code></td><td>👨‍🏫 老师</td><td>4 节课教案、时间分配、作业评分表、翻车预案</td></tr>
         <tr><td><b>05 · 踩坑日志</b><br><code><a href="#" onclick="openDoc('05-踩坑日志.md');return false;">docs/05-踩坑日志.md</a></code></td><td>🐛 维护者</td><td>70+ 个开发过程真实踩的坑与修法</td></tr>
