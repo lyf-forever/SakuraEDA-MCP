@@ -24,6 +24,7 @@
     "build:api-index": "node tools/build-api-index.mjs",
     "build:ext": "node bin/build-extension.mjs",
     "gen:icons": "node tools/gen-icons.mjs",
+    "push": "node tools/git-push.mjs",
     "test": "node --test --test-concurrency=1 \"tests/*.test.mjs\""
   },
   "keywords": [
