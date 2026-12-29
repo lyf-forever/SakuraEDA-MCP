@@ -23,6 +23,7 @@ target = startup & "\SakuraEDA-Hub.lnk"
 
 Set sc = sh.CreateShortcut(target)
 sc.TargetPath = launcher
+sc.Arguments = "/autostart"
 sc.WorkingDirectory = root
 sc.WindowStyle = 7
 sc.Description = "SakuraEDA MCP Hub (auto-start)"
