@@ -1,18 +1,17 @@
 @echo off
 chcp 65001 >nul
-title SakuraEDA MCP - Hub Console
+title SakuraEDA MCP - Hub Console (Daemon)
 cd /d "%~dp0"
 
 echo.
 echo  ============================================================
-echo    SakuraEDA MCP  -  Hub Console Launcher
+echo    SakuraEDA MCP  -  Hub Console  [daemon mode]
 echo  ============================================================
 echo.
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo  [X] Node.js not found.
-  echo      Please install Node.js LTS: https://nodejs.org
+  echo  [X] Node.js not found. Install Node.js LTS: https://nodejs.org
   echo.
   pause
   exit /b 1
@@ -28,13 +27,14 @@ if not exist "node_modules" (
 )
 
 echo.
-echo  [2/3] Environment check...
-echo        Note: "Hub service unreachable" below is expected here - the Hub
-echo        starts in step 3. It will be healthy once the console is up.
-node "bin\lceda-mcp.js" doctor
+echo  [2/3] Checking supervisor status...
+node "bin\sakura-hubd.js" --status
 
 echo.
-echo  [3/3] Starting console  ^(keep this window open; closing stops the service^)
+echo  [3/3] Starting daemon ^(auto-restart on crash^)...
+echo.
+node "bin\sakura-hubd.js" --daemon --open
+
 echo.
 echo  ------------------------------------------------------------
 echo    Console     http://127.0.0.1:7357/
@@ -43,11 +43,10 @@ echo    Mobile      http://127.0.0.1:7357/m/
 echo    Website     http://127.0.0.1:7357/site/
 echo  ------------------------------------------------------------
 echo.
-echo  Browser opens automatically once the server is ready ^(~1-3s^).
+echo  The daemon keeps running in the background:
+echo    status : node bin\sakura-hubd.js --status
+echo    stop   : double-click the stop .bat
+echo    log    : %%USERPROFILE%%\.lceda-mcp\logs\hub.log
 echo.
-
-node "bin\lceda-mcp.js" hub --port 7357 --lan --open
-
-echo.
-echo Service stopped.
-pause
+echo  Press any key to close this window (the service keeps running).
+pause >nul

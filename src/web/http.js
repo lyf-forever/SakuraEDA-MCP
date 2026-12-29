@@ -148,6 +148,8 @@ export function createHubServer(ctx) {
     } catch (e) { hub.log('error', `Hub 请求失败 ${req.method} ${req.url}：${e.message}`); return json(res, 500, { ok: false, error: e.message }); }
   });
   server.keepAliveTimeout = 65000;
+  // 测试/脚本关闭时用：立即断开所有连接，避免 keepAliveTimeout 让 close() 卡 65s
+  server.shutdown = (cb) => { try { server.closeAllConnections?.(); } catch { /* ignore */ } try { server.close(cb); } catch { if (cb) cb(); } };
   return server;
 }
 

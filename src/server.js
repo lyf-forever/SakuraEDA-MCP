@@ -32,6 +32,10 @@ export function createCtx(cfg = loadConfig(), { transport } = {}) {
     startedAt: new Date(T0).toISOString(),
   };
   hub.current.transport = ctx.transport.mode;
+  // 状态持久化：首次调用时挂载（多个进程共用同一文件时后写的赢，最后一个退出前会 persistNow）
+  if (!hub._stateFile) {
+    try { hub.attachPersistence(path.join(cfg.dataDir || path.join(process.env.USERPROFILE || process.env.HOME || '.', '.lceda-mcp'), 'hub-state.json')); } catch { /* ignore */ }
+  }
   return ctx;
 }
 

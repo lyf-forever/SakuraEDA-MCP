@@ -79,8 +79,14 @@ ${paint(B('命令'))}
       console.log(ok(`⚡ 控制台  ${paint(U(`http://127.0.0.1:${server.address().port}/`))}`));
       console.log(ok(`📱 手机端  ${paint(U(u.lan || u.local))}${u.lan ? paint(C.dim + '（同一 Wi‑Fi 扫码：/qr）') : paint(C.dim + '（未检测到局域网 IP，加 --lan 开放）')}`));
       console.log(ok(`🔌 桥接    ${paint(U(`http://127.0.0.1:${server.address().port}/bridge/status`))}${paint(C.dim + '（立创EDA 扩展长轮询这里）')}`));
-      console.log(paint(`${C.dim}传输：${ctx.transport.chosen?.mode || ctx.transport.mode} · AI：${ctx.ai?.configured ? ctx.ai.model : '未配置'} · Ctrl+C 退出${C.reset}`));
-      process.on('SIGINT', () => { console.log(paint(`\n${C.dim}👋 下次见！${C.reset}`)); process.exit(0); });
+      console.log(paint(`${C.dim}传输：${ctx.transport.chosen?.mode || ctx.transport.mode} · AI：${ctx.ai?.configured ? ctx.ai.model : '未配置'} · 状态已持久化 · Ctrl+C 退出${C.reset}`));
+      // 退出/崩溃前把 Hub 状态写盘（统计数据、成就、事件流、当前工程）
+      const save = () => { try { ctx.hub.persistNow(); } catch { /* ignore */ } };
+      process.on('SIGINT', () => { save(); console.log(paint(`\n${C.dim}👋 下次见！${C.reset}`)); process.exit(0); });
+      process.on('SIGTERM', () => { save(); process.exit(0); });
+      process.on('SIGHUP', () => { save(); process.exit(0); });
+      process.on('exit', save);
+      process.on('uncaughtException', (e) => { save(); console.error(paint(`${C.red}✗ ${e.stack || e.message}${C.reset}`)); process.exit(1); });
       return new Promise(() => { });
     }
     case 'demo': {

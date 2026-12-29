@@ -1,6 +1,8 @@
 // ⚡ 电小樱 · 事件总线 / 状态中心 / 成就系统
 // 所有工具执行都会在这里留下痕迹：控制台、手机端、个人网站都从这里取数据。
 import { EventEmitter } from 'node:events';
+import fs from 'node:fs';
+import path from 'node:path';
 import { nowIso, uid } from './util.js';
 
 export const ACHIEVEMENTS = [
@@ -42,6 +44,62 @@ export class Hub extends EventEmitter {
     this.guidance = []; // 来自手机端的“指导”
     this.approvals = new Map(); // id -> {id,title,status,note,createdAt,decidedAt,type,data}
     this.startedAt = nowIso();
+    this._stateFile = null; // 由 attachPersistence() 设置
+    this._saveTimer = null;
+    this._dirty = false;
+  }
+
+  /**
+   * 挂载状态持久化：Hub 重启后统计数据 / 成就 / 事件流 / 工程不归零。
+   * @param {string} file JSON 状态文件路径
+   * @param {{debounceMs?:number}} [opt]
+   */
+  attachPersistence(file, opt = {}) {
+    this._stateFile = file;
+    this._debounceMs = opt.debounceMs ?? 800;
+    try {
+      if (!fs.existsSync(file)) return this;
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
+      if (raw.stats && typeof raw.stats === 'object') this.stats = { ...this.stats, ...raw.stats };
+      if (Array.isArray(raw.unlocked)) this.unlocked = new Set(raw.unlocked);
+      if (Array.isArray(raw.history)) this.history = raw.history.slice(-this.maxHistory);
+      if (raw.current && typeof raw.current === 'object') this.current = { ...this.current, ...raw.current };
+      if (Array.isArray(raw.artifacts)) this.artifacts = raw.artifacts.slice(0, 200);
+      if (Array.isArray(raw.guidance)) this.guidance = raw.guidance.slice(-100);
+      if (raw.startedAt) this.startedAt = raw.startedAt; // 保留首次启动时间
+      this._restored = true;
+      this.log('hub', '🔄 状态已恢复（上次的数据接着用）', { savedAt: raw.savedAt || null });
+    } catch { /* 状态文件损坏 → 从零开始，不阻塞启动 */ }
+    return this;
+  }
+
+  /** 防抖写盘，避免高频事件把磁盘打满 */
+  _scheduleSave() {
+    if (!this._stateFile) return;
+    this._dirty = true;
+    if (this._saveTimer) return;
+    this._saveTimer = setTimeout(() => { this._saveTimer = null; this._flush(); }, this._debounceMs || 800);
+    if (this._saveTimer.unref) this._saveTimer.unref();
+  }
+
+  /** 立即写盘（退出前调用） */
+  persistNow() { if (this._saveTimer) { clearTimeout(this._saveTimer); this._saveTimer = null; } this._flush(); }
+
+  _flush() {
+    if (!this._stateFile || !this._dirty) return;
+    try {
+      const dir = path.dirname(this._stateFile);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      const data = {
+        v: 1, startedAt: this.startedAt, stats: this.stats, unlocked: [...this.unlocked],
+        history: this.history.slice(-this.maxHistory), current: this.current,
+        artifacts: this.artifacts.slice(0, 200), guidance: this.guidance.slice(-100), savedAt: nowIso(),
+      };
+      const tmp = `${this._stateFile}.tmp`;
+      fs.writeFileSync(tmp, JSON.stringify(data));
+      fs.renameSync(tmp, this._stateFile); // 原子替换：写一半断电也不会留下坏文件
+      this._dirty = false;
+    } catch { /* 写盘失败不影响主流程 */ }
   }
 
   /** 记录一次统计并检查成就 */
@@ -50,6 +108,7 @@ export class Hub extends EventEmitter {
     this.stats[key] += n;
     if (key !== 'xp') this.stats.xp += n * (XP_PER[key] || 5);
     this.checkAchievements();
+    this._scheduleSave();
   }
 
   checkAchievements() {
@@ -76,6 +135,7 @@ export class Hub extends EventEmitter {
     this.history.push(ev);
     if (this.history.length > this.maxHistory) this.history.shift();
     this.emit('event', ev);
+    this._scheduleSave();
     return ev;
   }
 
@@ -127,6 +187,7 @@ export class Hub extends EventEmitter {
     this.artifacts.unshift(art);
     if (this.artifacts.length > 200) this.artifacts.pop();
     this.emit('artifact', art);
+    this._scheduleSave();
     return art;
   }
 

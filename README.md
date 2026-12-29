@@ -45,15 +45,26 @@
 
 ## 🖱 日常启动：双击就行
 
-Hub（Web 控制台）是个 Node 进程，**关终端就会停**。项目根目录备了 3 个脚本：
+Hub（Web 控制台）现在由**守护进程**托管：**崩溃自动重启、状态持久化、单实例锁**。项目根目录的脚本：
 
 | 双击这个 | 作用 |
 |---|---|
-| **`后台启动控制台.vbs`** | ⭐ **推荐**：后台静默启动 + 自动打开浏览器 |
-| `启动控制台.bat` | 前台启动，能看到实时日志（关窗口就停） |
-| `停止控制台.bat` | 停止服务 |
+| **`后台启动控制台.vbs`** | ⭐ **推荐**：后台静默启动守护进程 + 自动打开浏览器（关窗口也不影响） |
+| `启动控制台.bat` | 前台启动守护进程，能看到实时日志（关窗口服务仍在跑） |
+| `停止控制台.bat` | 停止守护进程 + Hub + 清理锁文件 |
+| `install-autostart.bat` | 安装开机自启（登录后自动拉起） |
+| `uninstall-autostart.bat` | 卸载开机自启 |
 
-> 想开机自启：`Win+R` → `shell:startup` → 把 `后台启动控制台.vbs` 的快捷方式拖进去。
+**守护进程命令**（排障用）：
+
+```bash
+node bin\sakura-hubd.js --status    # PID / 端口 / 健康
+node bin\sakura-hubd.js --stop      # 停止
+node bin\sakura-hubd.js --daemon    # 后台启动
+```
+
+日志：`%USERPROFILE%\.lceda-mcp\logs\hub.log`（5MB 自动轮转）
+状态：`%USERPROFILE%\.lceda-mcp\hub-state.json`（重启后统计数据接着用）
 
 ---
 

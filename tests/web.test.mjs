@@ -12,7 +12,7 @@ before(async () => {
   const p = await makePair({ dataDir, hub: { enabled: true, port: 0 } }); ctx = p.ctx; client = p.client; ctx.version = 'test';
   server = await startHub(ctx); base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { try { server.close(); } catch { } });
+after(() => new Promise((resolve) => { try { if (server.shutdown) server.shutdown(resolve); else { server.close(resolve); } } catch { resolve(); } }));
 
 test('页面：控制台 / 手机端 / 图标 / manifest / service worker', async () => {
   const dash = await fetch(base + '/'); assert.equal(dash.status, 200); const h = await dash.text(); assert.match(h, /电小樱/); assert.match(h, /SakuraEDA/);
