@@ -167,6 +167,11 @@ export async function startHub(ctx, { port, open } = {}) {
   if (lastErr) throw lastErr;
   const actual = server.address().port; hub.httpPort = actual; if (actual !== (cfg.hub?.port || 7357)) cfg.hub = { ...cfg.hub, port: actual };
   ctx.version = ctx.version || 'dev';
+  // 网站还没生成过 → 先渲染一份空站点，避免 /site/ 直接 404（用户点「个人网站」时应有页面）
+  const siteDir = cfg.site?.dir || path.join(cfg.dataDir, 'site');
+  if (!fs.existsSync(path.join(siteDir, 'index.html'))) {
+    try { const { renderAll } = await import('./site/gen.js'); renderAll(siteDir, cfg.site); hub.log('publish', '🌐 网站首次生成', { dir: siteDir }); } catch { /* 网站生成失败不阻塞 Hub */ }
+  }
   const urls = lanUrls(cfg);
   if (open || cfg.hub?.open) { try { const { spawn } = await import('node:child_process'); spawn(process.platform === 'win32' ? 'cmd' : 'open', process.platform === 'win32' ? ['/c', 'start', '', `http://127.0.0.1:${actual}/`] : [`http://127.0.0.1:${actual}/`], { detached: true, stdio: 'ignore' }).unref(); } catch { /* ignore */ } }
   ctx.version = ctx.version;
