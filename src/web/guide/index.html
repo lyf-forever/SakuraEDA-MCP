@@ -81,7 +81,7 @@ footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padd
         <div class="card"><b>① MCP 服务（134 工具）</b><p>AI 的「手」。你只需记：env_doctor / auto_design / next_step / design_review / pcb_layout_preview / vscode_open</p></div>
         <div class="card"><b>② 三种传输</b><p><code>cli</code> 真实 EDA（推荐）· <code>bridge</code> 旧版 EDA · <code>sim</code> 模拟器（零风险学习）</p></div>
         <div class="card"><b>③ 立创EDA专业版</b><p>最终图纸在这里，AI 改完你还能手动改</p></div>
-        <div class="card"><b>④ Web 五页面</b><p>控制台 <code>/</code> · 手机 <code>/m/</code> · 本页 <code>/guide</code> · 网站 <code>/site/</code> · 工程导入 <code>/import</code></p></div>
+        <div class="card"><b>④ Web 五页面</b><p>控制台 <code>/</code> · 工程导入 <code>/import</code> · 本页 <code>/guide</code>（这三个共用顶部导航）· 手机 <code>/m/</code> · 网站 <code>/site/</code></p></div>
         <div class="card"><b>⑤ VSCode 固件工作区</b><p><code>lceda-pro_ai_boards</code> Profile，PlatformIO 已配好，写固件用</p></div>
       </div>
 
@@ -172,6 +172,7 @@ vscode_open()</code><button class="copy">复制</button></pre>
     <section id="s2">
       <h2><span class="n">2</span>Web 入口（本页所在的地方）</h2>
       <p>本控制台就是系统的<b>嵌入式 Web 操作台</b>，由 MCP 进程自带（默认 <code>http://127.0.0.1:7357/</code>），无需单独部署。五个页面：</p>
+      <div class="tip"><span>🧭</span><div>桌面端三个页面（<code>/</code>、<code>/import</code>、<code>/guide</code>）<b>顶部有同一条导航栏</b>：左边「⚡ 总览 / 📥 工程导入 / 📖 使用指南」一键直达并高亮当前页，右边「📱 手机端 / 🌸 个人网站」新窗口打开。不用再记地址，也不用点页面里的返回按钮。</div></div>
       <table>
         <tr><th>页面</th><th>用途</th><th>关键能力</th></tr>
         <tr><td><code>/</code> ⚡ 控制台</td><td>桌面端总览</td><td>健康分环、实时事件流、后台任务进度、产物画廊、审批、AI 聊天、当前板截图</td></tr>
@@ -238,7 +239,7 @@ project_import_analyze(files=[".../51核心板.eprj"], focus="评估量产风险
         <tr><td><code>npx lceda-mcp register [--scope user]</code></td><td>注册到 ZCode（工作区 / 用户级）</td></tr>
         <tr><td><code>npx lceda-mcp setup --ai --lan --site-url ...</code></td><td>生成/修改配置</td></tr>
         <tr><td><code>npx lceda-mcp build-ext</code></td><td>打包桥接扩展（旧版 EDA）</td></tr>
-        <tr><td><code>npm test</code></td><td>跑 51 个测试</td></tr>
+        <tr><td><code>npm test</code></td><td>跑 52 个测试</td></tr>
       </table>
       <h3>4.2 最常用的 12 个 MCP 工具</h3>
       <table>

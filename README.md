@@ -155,7 +155,7 @@ lceda-mcp/
 ├── bridge-extension/         # 立创EDA 扩展源码（旧版 EDA 用）
 ├── site-template/            # 个人网站樱花主题
 ├── examples/                 # 示例工程 + 演示固件
-├── tests/                    # 51 个测试
+├── tests/                    # 52 个测试
 └── docs/                     # 文档体系
 ```
 

@@ -1,0 +1,59 @@
+/* 🌸 电小樱 · 桌面端统一顶部导航（控制台 / 工程导入 / 使用指南共享） */
+html { scroll-padding-top: 70px; }
+.sk-nav {
+  --sk-pink: #ff5c9a; --sk-violet: #9b6bff; --sk-text: #f3eefc; --sk-muted: #a99cc7; --sk-line: rgba(255, 143, 184, .18);
+  position: sticky; top: 0; z-index: 8;
+  background: rgba(13, 8, 24, .84);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid var(--sk-line);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, .38);
+}
+.sk-nav-inner { max-width: 1500px; margin: 0 auto; padding: 0 24px; height: 54px; display: flex; align-items: center; gap: 20px; }
+.sk-brand { display: flex; align-items: center; gap: 9px; text-decoration: none; flex: none; }
+.sk-brand:hover { text-decoration: none; }
+.sk-brand img { width: 26px; height: 26px; filter: drop-shadow(0 0 9px rgba(255, 92, 154, .55)); }
+.sk-brand-t { display: flex; flex-direction: column; line-height: 1.15; }
+.sk-brand-t b { font-size: 14.5px; letter-spacing: .4px; background: linear-gradient(90deg, #ff8fb8, #9b6bff 55%, #4de1ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sk-brand-t i { font-style: normal; font-size: 9.5px; letter-spacing: 1.1px; color: var(--sk-muted); text-transform: uppercase; }
+.sk-links { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.sk-links a {
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  padding: 7px 13px; border-radius: 10px; font-size: 13px; font-weight: 500;
+  color: var(--sk-muted); text-decoration: none; border: 1px solid transparent;
+  transition: color .15s, background .15s, border-color .15s;
+}
+.sk-links a:hover { color: #fff; background: rgba(255, 92, 154, .12); }
+.sk-links a.active {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(255, 92, 154, .24), rgba(155, 107, 255, .2));
+  border-color: rgba(255, 143, 184, .32);
+  box-shadow: 0 0 18px rgba(255, 92, 154, .16) inset;
+}
+.sk-aux { margin-left: auto; display: flex; align-items: center; gap: 2px; }
+.sk-aux a { padding: 6px 10px; border-radius: 9px; font-size: 12px; color: var(--sk-muted); text-decoration: none; white-space: nowrap; transition: color .15s, background .15s; }
+.sk-aux a:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+@media (max-width: 820px) {
+  .sk-nav-inner { height: auto; min-height: 50px; padding: 6px 12px; gap: 8px; flex-wrap: wrap; }
+  .sk-brand-t i { display: none; }
+  .sk-links { order: 3; width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .sk-links::-webkit-scrollbar { display: none; }
+  .sk-links a { padding: 6px 10px; font-size: 12.5px; }
+  .sk-aux a { padding: 5px 7px; font-size: 11.5px; }
+}
+
+/* ── 各页适配：顶部导航已提供品牌与跳转，页内不再重复 logo / 返回按钮 ── */
+/* 控制台：隐藏页内 logo，状态 pills 变成导航下方的一条状态带 */
+body[data-page="home"] header .logo { display: none; }
+body[data-page="home"] header { margin-bottom: 14px; }
+body[data-page="home"] header .pills { margin-left: 0; }
+
+/* 工程导入：隐藏重复 logo 与「返回控制台」按钮，保留页面标题 */
+body[data-page="import"] header .logo img { display: none; }
+body[data-page="import"] header .back { display: none; }
+
+/* 使用指南：隐藏重复 logo，保留页面标题；sticky 目录避开导航高度 */
+body[data-page="guide"] header img { display: none; }
+body[data-page="guide"] .toc { top: 68px; max-height: calc(100vh - 88px); }
+body[data-page="guide"] h2, body[data-page="guide"] h3 { scroll-margin-top: 10px; }
+

@@ -14,6 +14,18 @@ import QRCode from 'qrcode';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const WEB_DIR = __dirname;
+
+/** 桌面端统一顶部导航：一个模板注入三个页面，避免三份拷贝走样 */
+const NAV_HTML = fs.readFileSync(path.join(__dirname, 'shared', 'nav.html'), 'utf8').trim();
+/** 给页面注入共享导航（active: home | import | guide） */
+function injectNav(html, active) {
+  const nav = NAV_HTML.replace(`data-nav="${active}"`, `data-nav="${active}" class="active"`);
+  const css = '<link rel="stylesheet" href="/shared/nav.css">';
+  return html
+    .replace('</head>', `${css}\n</head>`)
+    .replace(/(<body[^>]*?)>/, `$1 data-page="${active}">`)
+    .replace(/(<body[^>]*>)/, `$1\n${nav}`);
+}
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.zip': 'application/zip', '.csv': 'text/csv; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 
 /** 目录总大小（给上传的文件夹工程算体积） */
@@ -73,6 +85,7 @@ export function createHubServer(ctx) {
       if (p === '/favicon.ico') return serveFile(res, path.join(WEB_DIR, 'shared', 'favicon.svg'));
       if (p === '/shared/sakura.css') return serveFile(res, path.resolve(__dirname, '..', '..', '..', 'site-template', 'assets', 'sakura.css'));
       if (p === '/shared/sakura.js') return serveFile(res, path.resolve(__dirname, '..', '..', '..', 'site-template', 'assets', 'sakura.js'));
+      if (p === '/shared/nav.css') return serveFile(res, path.join(WEB_DIR, 'shared', 'nav.css'));
       if (p === '/m/manifest.webmanifest') return json(res, 200, { name: '电小樱 · Lyf', short_name: '电小樱', description: 'SakuraEDA MCP 移动端：远程查看 / 指导 / 审批', start_url: url.search ? '/m/' + url.search : '/m/', display: 'standalone', background_color: '#fff5f9', theme_color: '#e84a8a', icons: [{ src: '/shared/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }, { src: '/shared/icon-192.png', sizes: '192x192', type: 'image/png' }] });
       if (p === '/m/sw.js') return text(res, 200, `const C='sk-shell-v3';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['/shared/sakura.css','/shared/icon.svg'])));self.skipWaiting();});self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==C).map(k=>caches.delete(k)))));self.clients.claim();});self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.pathname.startsWith('/api/')||u.pathname.startsWith('/site/')||u.pathname.startsWith('/files/'))return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)));});`, 'text/javascript; charset=utf-8');
       if (p === '/shared/icon.svg') return serveFile(res, path.join(WEB_DIR, 'shared', 'icon.svg'));
@@ -219,9 +232,9 @@ export function createHubServer(ctx) {
 
 function offlineReply(ctx, msg) { const m = String(msg || ''); const st = stateJson(ctx); const h = st.current.health; const tips = [`我现在还没接 AI 大模型（配置：npx lceda-mcp setup --ai），但可以陪你看看状态～`, `当前工程：${st.current.project || '未打开'}${h ? `，健康分 ${h.score}（${h.grade} 级）` : ''}，传输：${st.transport.mode}。`]; if (/健康|评分|怎么样/.test(m)) tips.push(h ? '健康分来自 design_health：想提升就按 design_review 的 fixes 逐条修～' : '还没有评分：在 MCP 对话里说“做一次设计体检”就能生成。'); else if (/布局|layout/i.test(m)) tips.push('布局流程：pcb_layout_plan → pcb_layout_preview（会推到这里）→ 你在手机/控制台批准 → pcb_apply_layout。'); else if (/固件|动画/.test(m)) tips.push('固件效果：firmware_analyze → firmware_effects_infer → firmware_effects_render，GIF 会同步到这里。'); else tips.push('你可以直接在 MCP 对话里让 AI 做：auto_design / design_review / firmware_effects_render；手机端发的“指导”它会用 guidance_take 读取。'); return tips.join('\n'); }
 
-function dashboardHtml(ctx, url) { const file = path.join(WEB_DIR, 'dashboard', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
-function importHtml(ctx, url) { const file = path.join(WEB_DIR, 'import', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
-function guideHtml(ctx, url) { const file = path.join(WEB_DIR, 'guide', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok); }
+function dashboardHtml(ctx, url) { const file = path.join(WEB_DIR, 'dashboard', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; s = s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); return injectNav(s, 'home'); }
+function importHtml(ctx, url) { const file = path.join(WEB_DIR, 'import', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; s = s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); return injectNav(s, 'import'); }
+function guideHtml(ctx, url) { const file = path.join(WEB_DIR, 'guide', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; s = s.replace(/__TOKEN__/g, tok); return injectNav(s, 'guide'); }
 function mobileHtml(ctx, url) { const file = path.join(WEB_DIR, 'mobile', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
 
 /** 启动 Hub（已占用端口则自动 +1），返回 server */

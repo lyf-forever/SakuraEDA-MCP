@@ -23,6 +23,26 @@ test('页面：控制台 / 手机端 / 图标 / manifest / service worker', asyn
   assert.equal((await fetch(base + '/qr')).headers.get('content-type'), 'image/png');
 });
 
+test('桌面端统一顶部导航：三页都有、当前页高亮、手机端不注入', async () => {
+  const pages = [['/', 'home', '⚡ 总览'], ['/import', 'import', '📥 工程导入'], ['/guide', 'guide', '📖 使用指南']];
+  for (const [p, key, label] of pages) {
+    const h = await (await fetch(base + p)).text();
+    assert.equal((h.match(/class="sk-nav"/g) || []).length, 1, p + ' 应恰好一个导航');
+    assert.match(h, /shared\/nav\.css/, p + ' 应加载导航样式');
+    // data-page 用于各页适配（隐藏重复 logo 等）
+    assert.match(h, new RegExp(`<body[^>]*data-page="${key}"`), p + ' 应有 data-page');
+    // 当前页高亮
+    assert.match(h, new RegExp(`data-nav="${key}" class="active"`), p + ' 当前页应高亮');
+    assert.ok(h.includes(label), p + ' 应包含导航项 ' + label);
+    // 三个桌面页互相可跳转
+    for (const [, , other] of pages) assert.ok(h.includes(other), p + ' 应能跳转到 ' + other);
+  }
+  assert.equal((await fetch(base + '/shared/nav.css')).status, 200);
+  // 手机端是独立 PWA，不注入桌面导航
+  const m = await (await fetch(base + '/m/')).text();
+  assert.ok(!m.includes('sk-nav'), '手机端不应有桌面导航');
+});
+
 test('API：state/health/events(SSE)/command(guidance, approval)', async () => {
   const st = await (await fetch(base + '/api/state')).json(); assert.ok(st.level && st.stats && st.transport.mode === 'sim');
   const h = await (await fetch(base + '/api/health')).json(); assert.equal(h.ok, true);
