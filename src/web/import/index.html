@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>⚡ 工程导入分析 · 电小樱 SakuraEDA</title>
+<link rel="icon" href="/shared/icon.svg">
+<link rel="stylesheet" href="/shared/sakura.css">
+<style>
+:root{--bg:#0f0a1a;--panel:rgba(26,18,46,.74);--panel2:rgba(36,24,64,.6);--line:rgba(255,143,184,.18);--pink:#ff5c9a;--pink2:#ff8fb8;--violet:#9b6bff;--cyan:#4de1ff;--green:#3dff8f;--amber:#ffc94d;--text:#f3eefc;--muted:#a99cc7;--red:#ff5c5c;--radius:18px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,rgba(155,107,255,.25),transparent 60%),radial-gradient(900px 500px at 100% 0%,rgba(255,92,154,.22),transparent 60%),var(--bg);color:var(--text);font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;min-height:100vh}
+#petals{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:22px 24px 70px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo img{width:44px;height:44px;filter:drop-shadow(0 0 14px rgba(255,92,154,.55))}
+.logo h1{margin:0;font-size:21px;background:linear-gradient(90deg,#ff8fb8,#9b6bff,#4de1ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;color:var(--muted);font-size:12px;margin-top:2px;letter-spacing:.5px}
+.back{margin-left:auto;color:var(--muted);text-decoration:none;font-size:13px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.back:hover{color:#fff;border-color:var(--pink)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.25);margin-bottom:16px}
+.card h3{margin:0 0 12px;font-size:13px;letter-spacing:1.5px;text-transform:uppercase;color:var(--pink2);display:flex;align-items:center;gap:8px}
+.card h3 small{margin-left:auto;font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:400}
+.drop{border:2px dashed rgba(255,143,184,.35);border-radius:16px;padding:28px;text-align:center;transition:.2s;cursor:pointer;background:rgba(255,92,154,.04)}
+.drop:hover,.drop.over{border-color:var(--pink);background:rgba(255,92,154,.1);transform:translateY(-1px)}
+.drop .big{font-size:34px}.drop p{margin:8px 0 2px;font-size:14px}.drop small{color:var(--muted);font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+input[type=text]{flex:1;min-width:220px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:10px 12px;font:inherit;font-size:13px}
+input[type=text]:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,92,154,.18)}
+button{cursor:pointer;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;color:#fff;background:linear-gradient(90deg,var(--pink),var(--violet));box-shadow:0 6px 18px rgba(255,92,154,.3);transition:transform .15s}
+button:hover{filter:brightness(1.08)}button:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{background:var(--panel2);border:1px solid var(--line);box-shadow:none}
+button.mini{padding:7px 11px;font-size:12px;border-radius:10px}
+.list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto;padding-right:4px}
+.item{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--panel2);border:1px solid transparent;cursor:pointer}
+.item:hover{border-color:var(--line)}
+.item input{accent-color:#ff5c9a;width:16px;height:16px;flex:none}
+.item .nm{font-size:13px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .sm{font-size:11px;color:var(--muted);flex:none}
+.tag{font-size:10px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);color:var(--muted);flex:none}
+.tag.folder{color:var(--cyan);border-color:rgba(77,225,255,.35)}
+.tag.sqlite{color:var(--amber);border-color:rgba(255,201,77,.35)}
+.empty{color:var(--muted);font-size:12px;text-align:center;padding:14px}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pill{font-size:11px;padding:4px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+.pill b{color:var(--text)}
+.progress{height:6px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;display:none;margin-top:12px}
+.progress.on{display:block}.progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--violet));transition:width .4s}
+.proj{border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden;background:rgba(20,12,36,.5)}
+.proj>.head{padding:14px 16px;background:linear-gradient(90deg,rgba(255,92,154,.16),rgba(155,107,255,.14));display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.proj>.head h2{margin:0;font-size:17px}
+.proj>.head .st{font-size:12px;color:var(--muted);margin-left:auto}
+.sect{padding:14px 16px;border-top:1px dashed rgba(255,143,184,.14)}
+.sect h4{margin:0 0 10px;font-size:13px;color:var(--pink2);letter-spacing:1px;display:flex;align-items:center;gap:6px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.kv div{background:var(--panel2);border-radius:12px;padding:10px 12px;font-size:12px}
+.kv span{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+.kv b{font-weight:600;font-size:13px;word-break:break-word}
+ul.clean{margin:0;padding-left:18px;font-size:13px;line-height:1.75}
+ul.clean li::marker{color:var(--pink)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,143,184,.12);vertical-align:top}
+th{color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.5px}
+.risk{display:flex;gap:8px;padding:9px 11px;border-radius:12px;background:var(--panel2);margin-bottom:6px;font-size:12px;line-height:1.55}
+.risk .lv{flex:none;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;height:fit-content}
+.lv.high{background:rgba(255,92,92,.2);color:#ff9b9b}.lv.medium{background:rgba(255,201,77,.18);color:#ffd88a}.lv.low{background:rgba(77,225,255,.15);color:#8eefff}
+.phase{border-left:2px solid rgba(255,92,154,.5);padding:0 0 2px 14px;margin:0 0 14px 4px;position:relative}
+.phase::before{content:'';position:absolute;left:-6px;top:3px;width:10px;height:10px;border-radius:50%;background:linear-gradient(90deg,var(--pink),var(--violet));box-shadow:0 0 10px rgba(255,92,154,.6)}
+.phase b{font-size:13px}.phase .goal{color:var(--muted);font-size:12px;margin:2px 0 6px}
+.phase .meta{font-size:11px;color:var(--cyan);margin-top:6px}
+details{background:var(--panel2);border-radius:12px;padding:10px 12px;margin-top:8px;font-size:12px}
+details summary{cursor:pointer;color:var(--muted)}
+pre{white-space:pre-wrap;font-size:11px;line-height:1.6;color:var(--text);max-height:260px;overflow:auto}
+.banner{border:1px solid rgba(255,201,77,.35);background:rgba(255,201,77,.08);color:#ffe3a3;border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6;margin-bottom:12px}
+.pub{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-top:10px}
+.pub a{color:var(--cyan)}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(255,143,184,.25);border-radius:99px}
+</style>
+</head>
+<body>
+<canvas id="petals"></canvas>
+<div class="wrap">
+  <header>
+    <div class="logo"><img src="/shared/icon.svg" alt=""><div><h1>⚡ 工程导入 · AI 分析</h1><small>把你的 PCB 工程丢进来，电小樱帮你看懂它 · SakuraEDA MCP</small></div></div>
+    <a class="back" href="/">← 返回控制台</a>
+  </header>
+
+  <div class="card">
+    <h3>📥 导入工程 <small>支持 .eprj / .eprj2 / .eprj3（文件夹工程）</small></h3>
+    <div class="drop" id="drop">
+      <div class="big">🌸</div>
+      <p><b>拖拽工程文件到这里</b>，或点击选择</p>
+      <small>单文件 .eprj/.eprj2 · 文件夹 .eprj3 请用「选择工程文件夹」</small>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost" onclick="pickFile()">📄 选择文件</button>
+      <button class="ghost" onclick="pickDir()">📁 选择工程文件夹</button>
+      <button class="ghost" onclick="scan()">🔍 扫描本地工程目录</button>
+      <input type="file" id="fileIn" accept=".eprj,.eprj2,.eprj3" multiple style="display:none">
+      <input type="file" id="dirIn" webkitdirectory directory multiple style="display:none">
+    </div>
+    <div class="list" id="uploaded" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card">
+    <h3>🗂 本地工程 <small id="scanInfo">点「扫描本地工程目录」</small></h3>
+    <div class="list" id="local"><div class="empty">还没有扫描～点上面的「扫描本地工程目录」</div></div>
+  </div>
+
+  <div class="card">
+    <h3>⚡ 生成分析报告 <small>项目方案 · 工程软件端开发路线 · 开发建议</small></h3>
+    <div class="pills" id="selInfo"><span class="pill">已选 <b>0</b> 个工程</span></div>
+    <div class="row">
+      <input type="text" id="focus" placeholder="特别关注点（可选）：比如「能不能改成 ESP32 版本」「评估量产风险」">
+      <button id="go" onclick="analyze()">⚡ 开始 AI 分析</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label class="muted" style="display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="publish" style="accent-color:#ff5c9a"> 同时发布到个人网站 / 手机端</label>
+    </div>
+    <div class="progress" id="prog"><i></i></div>
+    <div class="muted" id="hint" style="margin-top:10px">提示：多选工程会自动做「对比分析」；未配置 AI 时会给出基础规则分析。</div>
+  </div>
+
+  <div id="report"></div>
+</div>
+
+<script src="/shared/sakura.js"></script>
+<script>
+const BOOT = __BOOT__; const TOKEN = BOOT.token || localStorage.getItem('sk_token') || ''; if (TOKEN) localStorage.setItem('sk_token', TOKEN);
+const H = { 'content-type': 'application/json', ...(TOKEN ? { authorization: 'Bearer ' + TOKEN } : {}) };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let uploaded = [];   // [{name,path,kind,sizeKB}]
+let locals = [];     // scan results
+const selected = new Set();
+
+function renderLists() {
+  $('uploaded').innerHTML = uploaded.length ? uploaded.map((f, i) => `<div class="item"><span style="font-size:16px">📄</span><div class="nm">${esc(f.name)}</div><span class="tag ${f.kind}">${f.kind === 'folder' ? '文件夹工程' : 'SQLite'}</span><span class="sm">${f.sizeKB} KB</span><button class="mini ghost" onclick="event.stopPropagation();uploaded.splice(${i},1);toggleSel('${esc(f.path).replace(/'/g, "\\'")}',false);renderLists()">移除</button></div>`).join('') : '<div class="empty">没有上传的工程</div>';
+  $('local').innerHTML = locals.length ? locals.map((f) => `<label class="item"><input type="checkbox" ${selected.has(f.path) ? 'checked' : ''} onchange="toggleSel(this.dataset.p, this.checked)" data-p="${esc(f.path)}"><span style="font-size:16px">${f.kind === 'folder' ? '📁' : '📦'}</span><div class="nm" title="${esc(f.path)}">${esc(f.name)}</div><span class="tag ${f.kind}">${f.kind === 'folder' ? '.eprj3' : '.eprj'}</span><span class="sm">${f.sizeKB} KB · ${(f.preview ? f.preview.parts + ' 器件' : '')}</span></label>`).join('') : '<div class="empty">这个目录里没找到工程</div>';
+  const n = selected.size;
+  $('selInfo').innerHTML = `<span class="pill">已选 <b>${n}</b> 个工程</span>` + (n > 1 ? '<span class="pill" style="color:#4de1ff">将做对比分析</span>' : '');
+}
+function toggleSel(p, on) { if (on) selected.add(p); else selected.delete(p); renderLists(); }
+
+function pickFile() { $('fileIn').click(); }
+function pickDir() { $('dirIn').click(); }
+$('fileIn').onchange = async (e) => {
+  for (const f of e.target.files) {
+    const buf = await f.arrayBuffer();
+    const r = await fetch('/api/import/upload?name=' + encodeURIComponent(f.name), { method: 'POST', headers: H, body: buf });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { uploaded.push(j.file); selected.add(j.file.path); }
+    else alert('上传失败：' + (j.error || ''));
+  }
+  e.target.value = ''; renderLists();
+};
+$('dirIn').onchange = async (e) => {
+  const files = [...e.target.files];
+  if (!files.length) return;
+  const root = files[0].webkitRelativePath.split('/')[0];
+  const payload = { name: root, files: [] };
+  for (const f of files) payload.files.push({ path: f.webkitRelativePath, data: btoa(String.fromCharCode(...new Uint8Array(await f.arrayBuffer()))) });
+  // 大文件夹分块太占内存：只保留工程相关文件
+  const r = await fetch('/api/import/upload-folder', { method: 'POST', headers: H, body: JSON.stringify(payload) });
+  const j = await r.json().catch(() => ({}));
+  if (j.ok) { uploaded.push(j.file); selected.add(j.file.path); } else alert('上传失败：' + (j.error || ''));
+  e.target.value = ''; renderLists();
+};
+
+const drop = $('drop');
+['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.onclick = () => pickFile();
+drop.addEventListener('drop', async (e) => {
+  for (const f of e.dataTransfer.files) {
+    if (!/\.eprj\d?$/i.test(f.name)) continue;
+    const buf = await f.arrayBuffer();
+    const r = await fetch('/api/import/upload?name=' + encodeURIComponent(f.name), { method: 'POST', headers: H, body: buf });
+    const j = await r.json().catch(() => ({}));
+    if (j.ok) { uploaded.push(j.file); selected.add(j.file.path); }
+  }
+  renderLists();
+});
+
+async function scan() {
+  $('scanInfo').textContent = '扫描中…';
+  const r = await fetch('/api/import/scan', { headers: H });
+  const j = await r.json();
+  if (j.ok) { locals = j.files; $('scanInfo').textContent = `${j.dir} · ${j.count} 个工程`; renderLists(); }
+  else { $('scanInfo').textContent = '扫描失败'; alert(j.error || '扫描失败'); }
+}
+
+function setProg(p) { $('prog').classList.toggle('on', p > 0); $('prog').firstElementChild.style.width = Math.round(p * 100) + '%'; }
+
+async function analyze() {
+  const files = [...selected];
+  if (!files.length) return alert('先选一个或多个工程吧～');
+  $('go').disabled = true; $('go').innerHTML = '<span class="spin"></span>分析中…'; setProg(0.15);
+  const t = setInterval(() => setProg(Math.min(0.9, 0.15 + Math.random() * 0.1)), 800);
+  try {
+    const r = await fetch('/api/import/analyze', { method: 'POST', headers: H, body: JSON.stringify({ files, focus: $('focus').value.trim() || undefined, publish: $('publish').checked }) });
+    const j = await r.json();
+    clearInterval(t); setProg(1); setTimeout(() => setProg(0), 600);
+    if (!j.ok) { alert('分析失败：' + (j.error || JSON.stringify(j.failures || ''))); return; }
+    renderReport(j);
+  } catch (e) { clearInterval(t); setProg(0); alert('请求失败：' + e.message); }
+  finally { $('go').disabled = false; $('go').textContent = '⚡ 开始 AI 分析'; }
+}
+
+function renderReport(j) {
+  const L = [];
+  const ai = j.ai || {};
+  L.push(`<div class="card"><h3>📊 分析结果 <small>${new Date().toLocaleString('zh-CN')}</small></h3>`);
+  L.push(`<div class="pills"><span class="pill">模式 <b>${j.mode === 'compare' ? '多工程对比' : '单工程'}</b></span><span class="pill">AI <b>${ai.configured ? esc(ai.model) : '未配置（规则分析）'}</b></span><span class="pill">工程 <b>${j.count}</b> 个</span>${j.published && j.published.site ? `<span class="pill" style="color:#3dff8f">已发布 🌸</span>` : ''}</div>`);
+  if (j.published && (j.published.site || j.published.localPreview)) L.push(`<div class="pub">🌸 已发布：<a href="${esc(j.published.localPreview || j.published.site)}" target="_blank">${esc(j.published.site || j.published.localPreview)}</a></div>`);
+  L.push('</div>');
+  for (const r of j.results || []) L.push(renderProject(r));
+  if (j.comparison) L.push(renderComparison(j.comparison));
+  $('report').innerHTML = L.join('');
+  window.scrollTo({ top: $('report').offsetTop - 20, behavior: 'smooth' });
+}
+
+function renderProject(r) {
+  const a = r.analysis || {}; const s = r.summary || {};
+  const id = a.identity || {}; const as = a.assessment || {}; const plan = a.plan || {}; const road = a.devRoadmap || {}; const adv = a.devAdvice || {};
+  const L = [];
+  L.push(`<div class="proj"><div class="head"><h2>🌸 ${esc(r.project?.name || '未命名工程')}</h2><span class="tag ${r.fallback ? '' : 'folder'}">${r.fallback ? '规则分析' : 'AI 分析'}</span><span class="st">${s.partCount || 0} 器件 · ${s.netCount || 0} 网络 · ${s.trackCount || 0} 走线</span></div>`);
+  if (r.fallback && r.note) L.push(`<div class="sect"><div class="banner">⚠️ ${esc(r.note)}</div></div>`);
+  L.push(`<div class="sect"><h4>🎯 项目识别</h4><div class="kv">
+    <div><span>板子类型</span><b>${esc(id.boardType || '-')}</b></div>
+    <div><span>主控</span><b>${esc(id.mcu || '未识别')}</b></div>
+    <div><span>供电架构</span><b>${esc(id.powerArchitecture || '-')}</b></div>
+    <div><span>对外接口</span><b>${esc((id.interfaces || []).join(' / ') || '-')}</b></div>
+    <div><span>主要芯片</span><b>${esc((id.keyChips || []).join(', ') || '-')}</b></div>
+    <div><span>识别置信度</span><b>${esc(id.confidence || '-')}</b></div>
+  </div><div class="muted" style="margin-top:8px">${esc(id.purpose || '')}</div></div>`);
+  L.push(`<div class="sect"><h4>🩺 设计评估 <span class="muted" style="margin-left:auto">成熟度：${esc(as.maturity || '-')}</span></h4>`);
+  if (as.strengths?.length) L.push(`<ul class="clean">${as.strengths.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`);
+  if (as.risks?.length) L.push(as.risks.map((x) => `<div class="risk"><span class="lv ${esc(x.level)}">${esc(x.level)}</span><div><b>${esc(x.item)}</b><br>${esc(x.why || '')}${x.fix ? `<br><span style="color:#3dff8f">→ ${esc(x.fix)}</span>` : ''}</div></div>`).join(''));
+  else L.push('<div class="muted">没有发现明显风险</div>');
+  L.push('</div>');
+  L.push(`<div class="sect"><h4>📐 项目方案</h4><div style="font-size:13px;line-height:1.7">${esc(plan.summary || '')}</div>`);
+  if (plan.optimizations?.length) L.push(`<table style="margin-top:10px"><thead><tr><th>方向</th><th>建议</th><th>收益</th><th>工作量</th></tr></thead><tbody>${plan.optimizations.map((o) => `<tr><td>${esc(o.area)}</td><td>${esc(o.suggestion)}</td><td>${esc(o.benefit || '-')}</td><td>${esc(o.effort || '-')}</td></tr>`).join('')}</tbody></table>`);
+  if (plan.nextActions?.length) L.push(`<div style="margin-top:10px"><b style="font-size:12px;color:var(--pink2)">下一步</b><ul class="clean">${plan.nextActions.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>`);
+  L.push('</div>');
+  L.push(`<div class="sect"><h4>🧭 工程软件端开发路线</h4>`);
+  if (road.phases?.length) L.push(road.phases.map((p) => `<div class="phase"><b>${esc(p.name)}</b><div class="goal">${esc(p.goal || '')}</div>${p.tasks?.length ? `<ul class="clean">${p.tasks.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<div class="meta">📦 ${esc(p.deliverable || '-')} · ⏱ ${esc(p.estimate || '-')}</div></div>`).join(''));
+  else L.push('<div class="muted">配置 AI 后生成分阶段路线</div>');
+  if (road.toolchain?.length) L.push(`<div class="pills" style="margin-top:8px">${road.toolchain.map((t) => `<span class="pill">🛠 ${esc(t)}</span>`).join('')}</div>`);
+  if (road.testPlan?.length) L.push(`<details><summary>🧪 测试计划（${road.testPlan.length} 项）</summary><ul class="clean">${road.testPlan.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></details>`);
+  L.push('</div>');
+  L.push(`<div class="sect"><h4>💡 开发建议</h4>`);
+  const secs = [['firmware', '🧬 固件开发'], ['debug', '🐛 调试'], ['manufacturing', '🏭 打样/量产'], ['learningPath', '📚 学习路径']];
+  let any = false;
+  for (const [k, label] of secs) if (adv[k]?.length) { any = true; L.push(`<b style="font-size:12px;color:var(--pink2)">${label}</b><ul class="clean">${adv[k].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`); }
+  if (!any) L.push('<div class="muted">配置 AI 后生成固件 / 调试 / 量产 / 学习建议</div>');
+  L.push('</div>');
+  if (r.warnings?.length) L.push(`<div class="sect"><details><summary>⚠️ 解析警告（${r.warnings.length}）</summary><pre>${esc(r.warnings.join('\n'))}</pre></details></div>`);
+  if (r.rawText) L.push(`<div class="sect"><details><summary>📄 模型原始输出</summary><pre>${esc(r.rawText)}</pre></details></div>`);
+  L.push('</div>');
+  return L.join('');
+}
+
+function renderComparison(c) {
+  const L = [`<div class="card"><h3>🆚 多工程对比</h3>`];
+  if (c.overview) L.push(`<div style="font-size:13px;line-height:1.7;margin-bottom:12px">${esc(c.overview)}</div>`);
+  if (c.projects?.length) L.push(`<table><thead><tr><th>工程</th><th>类型</th><th>复杂度</th><th>用途</th></tr></thead><tbody>${c.projects.map((p) => `<tr><td><b>${esc(p.name)}</b></td><td>${esc(p.type || '-')}</td><td>${esc(p.complexity || '-')}</td><td>${esc(p.purpose || '-')}</td></tr>`).join('')}</tbody></table>`);
+  if (c.comparison?.reuseOpportunities?.length) L.push(`<h4 style="font-size:12px;color:var(--pink2);margin:14px 0 8px">♻️ 复用机会</h4><ul class="clean">${c.comparison.reuseOpportunities.map((r) => `<li><b>${esc(r.from)}</b> → <b>${esc(r.to)}</b>：${esc(r.what)}（${esc(r.how)}）</li>`).join('')}</ul>`);
+  if (c.recommendation) L.push(`<h4 style="font-size:12px;color:var(--pink2);margin:14px 0 8px">🏆 建议</h4><ul class="clean">${c.recommendation.bestForLearning ? `<li><b>学习首选</b>：${esc(c.recommendation.bestForLearning)}</li>` : ''}${c.recommendation.bestAsProduct ? `<li><b>产品首选</b>：${esc(c.recommendation.bestAsProduct)}</li>` : ''}${c.recommendation.suggestedCombination ? `<li><b>合并方案</b>：${esc(c.recommendation.suggestedCombination)}</li>` : ''}</ul>`);
+  L.push('</div>');
+  return L.join('');
+}
+
+renderLists();
+</script>
+</body>
+</html>

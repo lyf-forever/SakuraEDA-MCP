@@ -16,6 +16,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const WEB_DIR = __dirname;
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.md': 'text/markdown; charset=utf-8', '.txt': 'text/plain; charset=utf-8', '.zip': 'application/zip', '.csv': 'text/csv; charset=utf-8', '.pdf': 'application/pdf', '.woff2': 'font/woff2' };
 
+/** 目录总大小（给上传的文件夹工程算体积） */
+function dirSize(dir) {
+  let total = 0;
+  const walk = (d) => { let es; try { es = fs.readdirSync(d, { withFileTypes: true }); } catch { return; } for (const e of es) { const f = path.join(d, e.name); if (e.isFile()) { try { total += fs.statSync(f).size; } catch { /* ignore */ } } else if (e.isDirectory()) walk(f); } };
+  walk(dir); return total;
+}
+
 /** 把 dataDir 下的绝对路径转成可访问 URL（只暴露 artifacts / site） */
 function fileUrl(ctx, file) {
   if (!file) return null; if (String(file).startsWith('/')) return String(file); const f = String(file).replace(/\\/g, '/'); const d = String(ctx.cfg.dataDir).replace(/\\/g, '/').replace(/\/$/, '');
@@ -49,6 +56,7 @@ export function createHubServer(ctx) {
   const html = (res, code, body, headers = {}) => { res.writeHead(code, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(body); };
   const text = (res, code, body, type = 'text/plain; charset=utf-8') => { res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store' }); res.end(body); };
   const readBody = (req, limit = 2 * 1024 * 1024) => new Promise((resolve, reject) => { let size = 0; const chunks = []; req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('请求体过大')); req.destroy(); } else chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8'))); req.on('error', reject); });
+  const readBuffer = (req, limit = 300 * 1024 * 1024) => new Promise((resolve, reject) => { let size = 0; const chunks = []; req.on('data', (c) => { size += c.length; if (size > limit) { reject(new Error('文件过大（上限 300MB）')); req.destroy(); } else chunks.push(c); }); req.on('end', () => resolve(Buffer.concat(chunks))); req.on('error', reject); });
   const serveFile = (res, file, { download = false } = {}) => { if (!file || !fs.existsSync(file) || !fs.statSync(file).isFile()) { text(res, 404, 'Not found'); return; } const ext = path.extname(file).toLowerCase(); const headers = { 'content-type': MIME[ext] || 'application/octet-stream', 'content-length': fs.statSync(file).size, 'cache-control': 'no-cache' }; if (download) headers['content-disposition'] = `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(file))}`; res.writeHead(200, headers); fs.createReadStream(file).pipe(res); };
   const safeJoin = (root, rel) => { const base = path.resolve(root) + path.sep; const p = path.resolve(root, String(rel || '').replace(/^[/\\]+/, '')); return (p + path.sep).startsWith(base) ? p : null; };
 
@@ -60,6 +68,7 @@ export function createHubServer(ctx) {
       // ── 公共静态 ──
       if (p === '/' ) return html(res, 200, dashboardHtml(ctx, url));
       if (p === '/m' || p === '/mobile') return html(res, 200, mobileHtml(ctx, url));
+      if (p === '/import') return html(res, 200, importHtml(ctx, url));
       if (p === '/guide') return html(res, 200, guideHtml(ctx, url));
       if (p === '/favicon.ico') return serveFile(res, path.join(WEB_DIR, 'shared', 'favicon.svg'));
       if (p === '/shared/sakura.css') return serveFile(res, path.resolve(__dirname, '..', '..', '..', 'site-template', 'assets', 'sakura.css'));
@@ -84,10 +93,65 @@ export function createHubServer(ctx) {
         }
         return serveFile(res, file, { download: q.dl === '1' });
       }
-      if (p === '/site' || p.startsWith('/site/')) { const rel = p === '/site' ? '' : p.slice(6); let file = safeJoin(cfg.site?.dir || path.join(cfg.dataDir, 'site'), rel); if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html'); return serveFile(res, file); }
+      if (p === '/site' || p.startsWith('/site/')) { const rel = p === '/site' ? '' : decodeURIComponent(p.slice(6)); let file = safeJoin(cfg.site?.dir || path.join(cfg.dataDir, 'site'), rel); if (file && fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html'); return serveFile(res, file); }
       if (p.startsWith('/files/')) { const file = safeJoin(path.join(cfg.dataDir, 'artifacts'), decodeURIComponent(p.slice(7))); return file ? serveFile(res, file, { download: q.dl === '1' }) : text(res, 403, 'Forbidden'); }
       // ── API ──
       if (p === '/api/state') return json(res, 200, stateJson(ctx));
+      // ── 工程导入分析 ──
+      if (p === '/api/import/scan' && req.method === 'GET') {
+        try {
+          const { scanEprjFiles, parseEprjFile } = await import('../core/eprj.js');
+          const dir = String(q.dir || ctx.cfg.projectsDir || '');
+          if (!dir) return json(res, 200, { ok: false, error: '没有配置 projectsDir' });
+          if (!fs.existsSync(dir)) return json(res, 200, { ok: false, error: '目录不存在：' + dir });
+          const files = scanEprjFiles(dir, { recursive: q.recursive === '1' });
+          const out = files.slice(0, 300).map((f) => {
+            let probe = null;
+            try { probe = parseEprjFile(f.path); } catch { /* ignore */ }
+            const s = probe?.summary || {};
+            return { name: f.name, path: f.path, kind: f.kind || 'file', sizeKB: Math.round((f.size || 0) / 1024), modified: f.modified, readable: !!probe?.ok, preview: probe?.ok ? { project: probe.project?.name || null, parts: s.partCount || 0, nets: s.netCount || 0, tracks: s.trackCount || 0 } : null };
+          });
+          return json(res, 200, { ok: true, dir, count: out.length, files: out });
+        } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
+      }
+      if (p === '/api/import/upload' && req.method === 'POST') {
+        try {
+          const name = path.basename(String(q.name || 'upload.eprj'));
+          if (!/\.eprj\d?$/i.test(name)) return json(res, 400, { ok: false, error: '只支持 .eprj / .eprj2 / .eprj3 文件' });
+          const dir = path.join(ctx.cfg.dataDir || path.join(process.env.USERPROFILE || '.', '.lceda-mcp'), 'imports', String(Date.now()));
+          fs.mkdirSync(dir, { recursive: true });
+          const file = path.join(dir, name);
+          fs.writeFileSync(file, await readBuffer(req));
+          return json(res, 200, { ok: true, file: { name, path: file.replace(/\\/g, '/'), kind: 'sqlite', sizeKB: Math.round(fs.statSync(file).size / 1024) } });
+        } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
+      }
+      if (p === '/api/import/upload-folder' && req.method === 'POST') {
+        try {
+          const b = JSON.parse(await readBody(req, 300 * 1024 * 1024));
+          const root = path.basename(String(b.name || 'project'));
+          const dir = path.join(ctx.cfg.dataDir || path.join(process.env.USERPROFILE || '.', '.lceda-mcp'), 'imports', String(Date.now()), root);
+          fs.mkdirSync(dir, { recursive: true });
+          let count = 0;
+          for (const f of b.files || []) {
+            const rel = String(f.path || '').replace(/^[^/]+\//, ''); // 去掉顶层目录名
+            if (!/^(sch|pcb|panel)\//i.test(rel) && !/\.eprj3$/i.test(rel)) continue; // 只存工程相关文件
+            const full = path.resolve(dir, rel);
+            if (!full.startsWith(path.resolve(dir) + path.sep)) continue;
+            fs.mkdirSync(path.dirname(full), { recursive: true });
+            fs.writeFileSync(full, Buffer.from(String(f.data || ''), 'base64'));
+            count++;
+          }
+          return json(res, 200, { ok: true, file: { name: root, path: dir.replace(/\\/g, '/'), kind: 'folder', sizeKB: Math.round(dirSize(dir) / 1024), files: count } });
+        } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
+      }
+      if (p === '/api/import/analyze' && req.method === 'POST') {
+        try {
+          const b = JSON.parse(await readBody(req, 8 * 1024 * 1024));
+          const { TOOLS } = await import('../tools/registry.js');
+          const t = TOOLS.find((x) => x.name === 'project_import_analyze');
+          return json(res, 200, await t.run(ctx, { files: b.files || [], focus: b.focus, publish: !!b.publish, mode: b.mode }));
+        } catch (e) { return json(res, 500, { ok: false, error: e.message }); }
+      }
       if (p === '/api/vscode-status') { try { const { TOOLS } = await import('../tools/registry.js'); const t = TOOLS.find((x) => x.name === 'vscode_status'); return json(res, 200, await t.run(ctx, { check_extensions: q.ext !== '0' })); } catch (e) { return json(res, 500, { ok: false, error: e.message }); } }
       if (p === '/api/health') return json(res, 200, { ok: true, t: nowIso(), port: server.address()?.port });
       if (p === '/api/events') { res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' }); res.write(`event: hello\ndata: ${JSON.stringify({ type: 'hello', t: nowIso(), data: stateJson(ctx) })}\n\n`); sse.add(res); const ka = setInterval(() => { try { res.write(': ping\n\n'); } catch { clearInterval(ka); } }, 25000); req.on('close', () => { clearInterval(ka); sse.delete(res); }); return; }
@@ -156,6 +220,7 @@ export function createHubServer(ctx) {
 function offlineReply(ctx, msg) { const m = String(msg || ''); const st = stateJson(ctx); const h = st.current.health; const tips = [`我现在还没接 AI 大模型（配置：npx lceda-mcp setup --ai），但可以陪你看看状态～`, `当前工程：${st.current.project || '未打开'}${h ? `，健康分 ${h.score}（${h.grade} 级）` : ''}，传输：${st.transport.mode}。`]; if (/健康|评分|怎么样/.test(m)) tips.push(h ? '健康分来自 design_health：想提升就按 design_review 的 fixes 逐条修～' : '还没有评分：在 MCP 对话里说“做一次设计体检”就能生成。'); else if (/布局|layout/i.test(m)) tips.push('布局流程：pcb_layout_plan → pcb_layout_preview（会推到这里）→ 你在手机/控制台批准 → pcb_apply_layout。'); else if (/固件|动画/.test(m)) tips.push('固件效果：firmware_analyze → firmware_effects_infer → firmware_effects_render，GIF 会同步到这里。'); else tips.push('你可以直接在 MCP 对话里让 AI 做：auto_design / design_review / firmware_effects_render；手机端发的“指导”它会用 guidance_take 读取。'); return tips.join('\n'); }
 
 function dashboardHtml(ctx, url) { const file = path.join(WEB_DIR, 'dashboard', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
+function importHtml(ctx, url) { const file = path.join(WEB_DIR, 'import', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
 function guideHtml(ctx, url) { const file = path.join(WEB_DIR, 'guide', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok); }
 function mobileHtml(ctx, url) { const file = path.join(WEB_DIR, 'mobile', 'index.html'); let s = fs.readFileSync(file, 'utf8'); const tok = url.searchParams.get('token') || ''; return s.replace(/__TOKEN__/g, tok).replace(/__BOOT__/g, JSON.stringify({ state: stateJson(ctx), token: tok }).replace(/</g, '\\u003c')); }
 

@@ -14,6 +14,7 @@ import { loadFeed } from './web/site/gen.js';
 // 工具模块（副作用：向 TOOLS 注册）
 import './tools/env.js'; import './tools/calc.js'; import './tools/parts.js'; import './tools/project.js'; import './tools/sch.js'; import './tools/pcb.js';
 import './tools/workflow.js'; import './tools/ai.js'; import './tools/firmware.js'; import './tools/publish.js'; import './tools/mobile.js'; import './tools/vscode.js';
+import './tools/project-import.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PKG = JSON.parse(fs.readFileSync(path.resolve(__dirname, '..', 'package.json'), 'utf8'));

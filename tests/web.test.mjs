@@ -68,3 +68,19 @@ test('网站预览 + 产物文件（含路径穿越防护）', async () => {
   assert.equal((await fetch(base + '/files/../../etc/passwd')).status, 404);
   assert.ok([403, 404].includes((await fetch(base + '/files/%2e%2e/%2e%2e/etc/passwd')).status));
 });
+
+test('中文工程名发布页可访问（URL 解码回归）', async () => {
+  const { publish } = await import('../src/core/publish.js');
+  publish(ctx, { project: '电小樱测试板', type: 'report', title: '中文名测试', summary: 'test', files: [{ name: 'report.md', string: '# 标题\n内容', mime: 'text/markdown' }] });
+  const url = '/site/projects/' + encodeURIComponent('电小樱测试板') + '/';
+  const r = await fetch(base + url); assert.equal(r.status, 200, url);
+  assert.match(await r.text(), /中文名测试/);
+});
+
+test('工程导入 API：scan / analyze（无 AI 降级）', async () => {
+  const s = await (await fetch(base + '/api/import/scan?dir=' + encodeURIComponent(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1'))))).json();
+  assert.equal(typeof s.ok, 'boolean');
+  const a = await (await fetch(base + '/api/import/analyze', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ files: ['C:/nonexistent.eprj'] }) })).json();
+  assert.equal(a.ok, false); assert.ok(a.failures?.length || a.error);
+  const page = await fetch(base + '/import'); assert.equal(page.status, 200); assert.match(await page.text(), /工程导入/);
+});
