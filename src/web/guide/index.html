@@ -88,8 +88,10 @@ footer{grid-column:1/-1;text-align:center;color:var(--muted);font-size:12px;padd
       <h3>🟢 阶段 0 · 搞清楚这是什么（10 分钟）</h3>
       <p>读：<a href="#" onclick="openDoc('00-开始在这里.md');return false;">docs/00-开始在这里.md</a> + <a href="/docs/README" target="_blank">README</a> 的「它能做什么」</p>
 
+      <div class="warn" style="margin:14px 0"><span>⚠️</span><div><b>先记住一件事</b>：控制台是一个 Node 进程，<b>关掉终端 / 重启电脑就会停</b>。<br>日常用请双击项目根目录的 <code>后台启动控制台.vbs</code>（后台静默启动 + 自动开浏览器）；停止用 <code>停止控制台.bat</code>。<br>访问失败时见 <a href="#" onclick="openDoc('09-常见问题排查.md');return false;">09-常见问题排查 D0</a>。</div></div>
+
       <h3>🟡 阶段 1 · 把它跑起来（30 分钟）</h3>
-      <pre><code>cd /d D:Embedded_learnAI_autoEDA-lceda
+      <pre><code>cd /d D:\Embedded_learn\AI_auto\EDA-lceda
 npm install
 npx lceda-mcp doctor
 npx lceda-mcp demo --keep --open</code><button class="copy">复制</button></pre>
@@ -312,7 +314,7 @@ firmware_effects_render(publish=true)</code><button class="copy">复制</button>
         <tr><td><b>05 · 踩坑日志</b><br><code><a href="#" onclick="openDoc('05-踩坑日志.md');return false;">docs/05-踩坑日志.md</a></code></td><td>🐛 维护者</td><td>70+ 个开发过程真实踩的坑与修法</td></tr>
         <tr><td><b>06 · 真实 EDA 实测</b><br><code><a href="#" onclick="openDoc('06-真实EDA实测.md');return false;">docs/06-真实EDA实测.md</a></code></td><td>🔬 求真的人</td><td>V4.1.140 真机验证报告；16 个真实环境问题；已知限制</td></tr>
       </table>
-      <div class="tip"><span>💡</span><div>在项目根目录运行 <code>explorer docs</code> 直接打开文件夹；或用 VSCode 打开 <code>D:Embedded_learnAI_autoEDA-lceda</code> 后看左侧 <code>docs/</code>。</div></div>
+      <div class="tip"><span>💡</span><div>在项目根目录运行 <code>explorer docs</code> 直接打开文件夹；或用 VSCode 打开 <code>D:\Embedded_learn\AI_auto\EDA-lceda</code> 后看左侧 <code>docs/</code>。</div></div>
     </section>
   </main>
 

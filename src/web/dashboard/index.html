@@ -118,8 +118,7 @@ async function openVscode(file) {
     const r = await fetch('/api/open-vscode', { method: 'POST', headers: H, body: JSON.stringify({ file: file || null }) });
     const j = await r.json();
     if (j.ok) alert('🛠 已打开 VSCode：' + (j.opened || 'lceda-pro_ai_boards'));
-    else alert('打开失败：' + (j.error || '') + '
-' + (j.tip || ''));
+    else alert('打开失败：' + (j.error || '') + String.fromCharCode(10) + (j.tip || ''));
   } catch (e) { alert('请求失败：' + e.message); }
 }
 function qr() { $('qrImg').src = '/qr' + (TOKEN ? '?token=' + encodeURIComponent(TOKEN) : ''); $('qrUrl').textContent = (state?.urls?.lan || state?.urls?.local || '') + '  （同一 Wi‑Fi 下扫码打开手机端）'; $('qr').classList.add('on'); }
